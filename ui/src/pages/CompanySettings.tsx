@@ -24,6 +24,7 @@ import { assetsApi } from "../api/assets";
 import { describeError } from "@/api/errors";
 import { queryKeys } from "../lib/queryKeys";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -452,6 +453,25 @@ export function CompanySettings() {
             toggleTestId="company-settings-team-approval-toggle"
           />
         </div>
+        <Field label="Maximum agents" hint="New companies start at 8. Raise the limit before hiring past it." htmlFor="company-settings-max-agents">
+          <Input
+            id="company-settings-max-agents"
+            className="w-24"
+            type="number"
+            min={1}
+            max={200}
+            defaultValue={selectedCompany.maxAgents ?? 8}
+            data-testid="company-settings-max-agents"
+            onBlur={(event) => {
+              const maxAgents = Number(event.currentTarget.value);
+              if (Number.isInteger(maxAgents) && maxAgents >= 1 && maxAgents !== selectedCompany.maxAgents) {
+                companiesApi.update(selectedCompanyId!, { maxAgents }).then(() => {
+                  queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
+                });
+              }
+            }}
+          />
+        </Field>
       </div>
 
       {/* Decisions */}

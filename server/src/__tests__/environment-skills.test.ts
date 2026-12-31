@@ -52,7 +52,7 @@ describeDatabase("environment managed skills", () => {
       skills: [{ skillKey: "computer-use", displayName: "Computer use", slug: "computer-use",
         markdown: "---\nname: computer-use\ndescription: Use the installed desktop tools.\n---\n\nRead references/linux.md.",
         files: [{ path: "references/linux.md", content: "Use the installed cua-driver." }] }] };
-    await db.insert(companies).values({ id: companyId, name: "Environment skills", issuePrefix: `E${companyId.slice(0, 6)}` });
+    await db.insert(companies).values({ id: companyId, name: "Environment skills", issuePrefix: `E${companyId.slice(0, 6)}`, requireBoardApprovalForNewAgents: false });
     await db.insert(plugins).values({ id: pluginId, pluginKey: manifest.id, packageName: "fixture", version: "1.0.0", status: "ready", manifestJson: manifest });
     environment = { driver: "plugin", config: { pluginKey: manifest.id, driverKey: "desktop", driverConfig: {} } };
   });
@@ -341,7 +341,7 @@ describeDatabase("environment managed skills", () => {
       // 2. Direct agent creation without setupId awaits skill install before 201,
       //    and still succeeds (201) if the provider plugin is temporarily disabled.
       const peerCompanyId = randomUUID();
-      await db.insert(companies).values({ id: peerCompanyId, name: "Peer Direct", issuePrefix: `D${peerCompanyId.slice(0, 6)}` });
+      await db.insert(companies).values({ id: peerCompanyId, name: "Peer Direct", issuePrefix: `D${peerCompanyId.slice(0, 6)}`, requireBoardApprovalForNewAgents: false });
       const peerApp = express(); peerApp.use(express.json());
       peerApp.use((req, _res, next) => { req.actor = { type: "board", source: "local_implicit", userId: "owner", isInstanceAdmin: true, companyIds: [peerCompanyId] }; next(); });
       peerApp.use("/api", agentRoutes(db)); peerApp.use(errorHandler);

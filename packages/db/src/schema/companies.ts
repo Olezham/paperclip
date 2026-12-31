@@ -32,7 +32,8 @@ export const companies = pgTable(
     budgetOwnerUserId: text("budget_owner_user_id"),
     requireBoardApprovalForNewAgents: boolean("require_board_approval_for_new_agents")
       .notNull()
-      .default(false),
+      .default(true),
+    maxAgents: integer("max_agents").notNull().default(8),
     interactionResolverGovernance: jsonb("interaction_resolver_governance")
       .$type<InteractionResolverGovernance>()
       .notNull()

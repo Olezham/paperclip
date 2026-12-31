@@ -67,7 +67,7 @@ async function fixture(provider: "anthropic" | "openai", method: "api_key" | "su
   const adapterType = provider === "anthropic" ? "claude_local" : "codex_local";
   await db.insert(authUsers).values({ id: userId, name: "Connection owner", email: `${userId}@example.test`,
     createdAt: new Date(), updatedAt: new Date() });
-  await db.insert(companies).values({ id: companyId, name: "Hiring connection test", issuePrefix: `H${companyId.slice(0, 7)}`, defaultResponsibleUserId: userId });
+  await db.insert(companies).values({ id: companyId, name: "Hiring connection test", issuePrefix: `H${companyId.slice(0, 7)}`, defaultResponsibleUserId: userId, requireBoardApprovalForNewAgents: false });
   await db.insert(companyMemberships).values({ companyId, principalType: "user", principalId: userId, membershipRole: "owner", status: "active" });
   await db.insert(principalPermissionGrants).values({ companyId, principalType: "user", principalId: userId, permissionKey: "agents:create" });
   await db.insert(agents).values({ id: agentId, companyId, name: "Manager", role: "ceo", adapterType, runtimeConfig: { aiConnection: binding } });

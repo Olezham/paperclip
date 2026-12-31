@@ -1,0 +1,3 @@
+-- paperclip:migration-compat online_compatible: New companies default to hire approval. Existing rows keep their saved approval setting. The new max_agents column has a constant default, so the previous release can keep inserting companies.
+ALTER TABLE "companies" ALTER COLUMN "require_board_approval_for_new_agents" SET DEFAULT true;--> statement-breakpoint
+ALTER TABLE "companies" ADD COLUMN "max_agents" integer DEFAULT 8 NOT NULL;

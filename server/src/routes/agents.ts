@@ -101,7 +101,7 @@ import path from "node:path";
 import type { Db } from "@paperclipai/db";
 import type { ChatChannelService } from "../services/chat-channels.js";
 import { activityLog, agents as agentsTable, chatConversations, companies, heartbeatRuns, issues as issuesTable, projects as projectsTable } from "@paperclipai/db";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import {
   findPoolSingleAgentStarterPluginKey,
   findSingleAgentStarterPluginKey,
@@ -5369,6 +5369,13 @@ function inlineAgentFileMimeType(filename: string): string | null {
       res.status(404).json({ error: "Company not found" });
       return;
     }
+    const [{ agentCount }] = await db
+      .select({ agentCount: sql<number>`count(*)` })
+      .from(agentsTable)
+      .where(and(eq(agentsTable.companyId, companyId), ne(agentsTable.status, "terminated")));
+    if (typeof company.maxAgents === "number" && Number(agentCount) >= company.maxAgents) {
+      throw conflict(`This company already has ${company.maxAgents} agents. Raise the agent limit in company settings before hiring.`);
+    }
 
     // Budgets are board-only. An agent may propose one in a hire that waits for
     // board approval; the approving operator then activates it.
@@ -5840,6 +5847,13 @@ function inlineAgentFileMimeType(filename: string): string | null {
     if (req.body.setupId) {
       assertBoard(req);
       if (!req.actor.userId) throw forbidden("User identity required for agent setup");
+    }
+    const [{ agentCount }] = await db
+      .select({ agentCount: sql<number>`count(*)` })
+      .from(agentsTable)
+      .where(and(eq(agentsTable.companyId, companyId), ne(agentsTable.status, "terminated")));
+    if (typeof company.maxAgents === "number" && Number(agentCount) >= company.maxAgents) {
+      throw conflict(`This company already has ${company.maxAgents} agents. Raise the agent limit in company settings before hiring.`);
     }
     if (company.requireBoardApprovalForNewAgents && !req.body.setupId) {
       throw conflict(

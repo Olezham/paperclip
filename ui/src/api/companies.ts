@@ -110,6 +110,7 @@ export const companiesApi = {
         | "defaultDecisionOwnerUserId"
         | "budgetOwnerUserId"
         | "requireBoardApprovalForNewAgents"
+        | "maxAgents"
         | "interactionResolverGovernance"
         | "feedbackDataSharingEnabled"
         | "aiBillingPolicy"
