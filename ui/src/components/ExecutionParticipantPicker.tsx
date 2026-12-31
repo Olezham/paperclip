@@ -202,6 +202,53 @@ export function ExecutionParticipantPicker({
               );
             })}
         </div>
+        {stageType === "review" ? (
+          <div className="space-y-2 border-t border-border p-2">
+            <label className="block text-xs text-muted-foreground">
+              Review checklist
+              <textarea
+                className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-xs"
+                rows={3}
+                defaultValue={(issue.executionPolicy?.stages.find((stage) => stage.type === "review")?.checklist ?? []).join("\n")}
+                onBlur={(event) => {
+                  const checklist = event.currentTarget.value.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 20);
+                  const policy = buildExecutionPolicy({
+                    existingPolicy: issue.executionPolicy ?? null,
+                    reviewerValues,
+                    approverValues,
+                  });
+                  if (!policy) return;
+                  onUpdate({
+                    executionPolicy: {
+                      ...policy,
+                      stages: policy.stages.map((stage) => stage.type === "review" ? { ...stage, checklist } : stage),
+                    },
+                  });
+                }}
+              />
+            </label>
+            <label className="block text-xs text-muted-foreground">
+              Escalate after rounds
+              <input
+                className="mt-1 w-16 rounded border border-border bg-background px-2 py-1 text-xs"
+                type="number"
+                min={1}
+                max={50}
+                defaultValue={issue.executionPolicy?.maxReviewRounds ?? 2}
+                onBlur={(event) => {
+                  const maxReviewRounds = Number(event.currentTarget.value);
+                  if (!Number.isInteger(maxReviewRounds) || maxReviewRounds < 1) return;
+                  const policy = buildExecutionPolicy({
+                    existingPolicy: issue.executionPolicy ?? null,
+                    reviewerValues,
+                    approverValues,
+                  });
+                  onUpdate({ executionPolicy: { ...(policy ?? issue.executionPolicy ?? { mode: "normal", commentRequired: true, stages: [] }), maxReviewRounds } });
+                }}
+              />
+            </label>
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

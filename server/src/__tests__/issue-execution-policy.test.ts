@@ -63,6 +63,20 @@ function approvalOnlyPolicy() {
 }
 
 describe("normalizeIssueExecutionPolicy", () => {
+  it("keeps a review checklist on the saved stage", () => {
+    const policy = normalizeIssueExecutionPolicy({
+      stages: [{
+        type: "review",
+        checklist: ["Homepage matches the approved design", "Contact form sends"],
+        participants: [{ type: "user", userId: boardUserId }],
+      }],
+    });
+    expect(policy?.stages[0]?.checklist).toEqual([
+      "Homepage matches the approved design",
+      "Contact form sends",
+    ]);
+  });
+
   it("returns null for null/undefined input", () => {
     expect(normalizeIssueExecutionPolicy(null)).toBeNull();
     expect(normalizeIssueExecutionPolicy(undefined)).toBeNull();
@@ -2120,12 +2134,12 @@ describe("review round circuit breaker", () => {
 
   it("escalates the pending stage to the responsible human at the round cap", () => {
     const result = applyIssueExecutionPolicyTransition({
-      issue: reviewPendingIssue({}, { changesRequestedCount: 2 }),
+      issue: reviewPendingIssue({}, { changesRequestedCount: 1 }),
       policy,
       requestedStatus: "in_progress",
       requestedAssigneePatch: {},
       actor: { agentId: qaAgentId },
-      commentBody: "Round three feedback — still not converging",
+      commentBody: "Round two feedback — still not converging",
     });
 
     // The decision is still recorded, but the stage stays pending with the
@@ -2138,7 +2152,7 @@ describe("review round circuit breaker", () => {
       status: "pending",
       currentStageId: reviewStageId,
       currentParticipant: { type: "user", userId: boardUserId },
-      changesRequestedCount: 3,
+      changesRequestedCount: 2,
     });
   });
 
