@@ -76,6 +76,14 @@ describe("manager delegation matching", () => {
     })).toBeNull();
   });
 
+  it("does not recommend QA as the builder of a website", () => {
+    expect(pickDelegateForWork({
+      managerId: "cto",
+      title: "Build the client website",
+      agents: [ceo, cto, qa],
+    })).toBeNull();
+  });
+
   it("detects website deliverables and picks a reviewer who is not the builder", () => {
     expect(isWebsiteDeliverable("Launch the homepage", "")).toBe(true);
     expect(pickWebsiteReviewer({

@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { agents, goals, issues, projects, type Db } from "@paperclipai/db";
 import { unprocessable } from "../errors.js";
 import { getDefaultCompanyGoal } from "./goals.js";
@@ -79,6 +79,7 @@ export async function assertAgentIssueCreationAllowed(
       eq(issues.companyId, input.companyId),
       eq(issues.createdByAgentId, input.agentId),
       gte(issues.createdAt, dayStart),
+      or(isNull(issues.assigneeAgentId), eq(issues.assigneeAgentId, input.agentId)),
     ));
   if (Number(dayCount) >= MAX_ISSUES_PER_DAY) {
     throw unprocessable(`This CEO or manager already created ${MAX_ISSUES_PER_DAY} issues today.`);
@@ -91,6 +92,7 @@ export async function assertAgentIssueCreationAllowed(
         eq(issues.companyId, input.companyId),
         eq(issues.createdByAgentId, input.agentId),
         eq(issues.originRunId, input.runId),
+        or(isNull(issues.assigneeAgentId), eq(issues.assigneeAgentId, input.agentId)),
       ));
     if (Number(runCount) >= MAX_ISSUES_PER_RUN) {
       throw unprocessable(`This heartbeat already created ${MAX_ISSUES_PER_RUN} issues.`);
