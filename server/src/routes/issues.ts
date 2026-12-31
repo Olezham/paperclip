@@ -148,6 +148,7 @@ import multer from "multer";
 import { z } from "zod";
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { loadTaskGroups } from "../services/task-groups.js";
+import { assertAgentIssueCreationAllowed } from "../services/agent-issue-creation-guard.js";
 import type { Db } from "@paperclipai/db";
 import type { ChatChannelService } from "../services/chat-channels.js";
 import { ANTIGRAVITY_SWARM_COMMAND, ANTIGRAVITY_SWARM_UNAVAILABLE, antigravitySwarmCommentRefusal, antigravitySwarmRequestFromComment, antigravitySwarmRequestRefusal, applyAntigravitySwarmMarkers, loadAntigravitySwarmCommentMarkers, loadAntigravitySwarmCommentMarkersForIssues, recordAntigravitySwarmRequest, withAntigravitySwarmMarkers } from "../services/antigravity-swarm.js";
@@ -14932,6 +14933,18 @@ export function issueRoutes(
           deduplicationReason = reason;
         },
       };
+      if (req.actor.type === "agent" && req.actor.agentId) {
+        await assertAgentIssueCreationAllowed(db, {
+          companyId,
+          agentId: req.actor.agentId,
+          runId: req.actor.runId ?? null,
+          goalId: createInput.goalId ?? null,
+          projectId: createInput.projectId ?? null,
+          title: createInput.title ?? null,
+          description: createInput.description ?? null,
+          acceptanceCriteria: createInput.acceptanceCriteria ?? null,
+        });
+      }
       const createAcceptedIssue = (data: typeof createInput) => {
         if (isDirectMcpAgent(req)) {
           return db.transaction(async tx => {
@@ -15346,6 +15359,19 @@ export function issueRoutes(
       );
 
       const actor = getActorInfo(req);
+      if (req.actor.type === "agent" && req.actor.agentId) {
+        await assertAgentIssueCreationAllowed(db, {
+          companyId: parent.companyId,
+          agentId: req.actor.agentId,
+          runId: req.actor.runId ?? null,
+          goalId: createBody.goalId ?? null,
+          projectId: childAssignmentScope.projectId ?? parent.projectId ?? null,
+          parentGoalId: parent.goalId ?? null,
+          title: createBody.title ?? null,
+          description: createBody.description ?? null,
+          acceptanceCriteria: createBody.acceptanceCriteria ?? null,
+        });
+      }
       const serializationContext = childSerializationContext;
       const currentSerializedChild = serializationContext
         ? await findCurrentSerializedWatchdogChild(parent)
