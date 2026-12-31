@@ -893,7 +893,16 @@ async function readObservedSpends(
       : await db.execute<AttemptRow>(buildRunCapDrizzleSql(db, runCapPolicies, excludeRunId));
     attempts = attemptRow?.attempts ?? {};
   }
+  const usageObservations = new Map<number, ObservedSpend>();
+  for (const [index, policy] of uniquePolicies.entries()) {
+    if (policy.metric === "billed_tokens" || policy.metric === "runtime_seconds") {
+      const { observeUsageBudget } = await import("./usage-budget-observation.js");
+      usageObservations.set(index, await observeUsageBudget(db, policy, now));
+    }
+  }
   const uniqueResults: ObservedSpend[] = uniquePolicies.map((policy, index) => {
+    const usage = usageObservations.get(index);
+    if (usage) return usage;
     if (policy.metric === "attempted_runs") {
       const count = Number(attempts[`count${index}`] ?? 0);
       const totalExact = normalizeCents(String(count));
