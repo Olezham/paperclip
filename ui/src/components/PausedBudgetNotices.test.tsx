@@ -101,6 +101,26 @@ describe("IssueAssigneePausedNotice and BudgetIncidentCard", () => {
     expect(container.querySelector('[data-testid="issue-assignee-paused-resume"]')).toBeNull();
   });
 
+  it("explains a provider quota pause and the reported reset time", () => {
+    act(() => {
+      root.render(
+        <MemoryRouter initialEntries={["/FIF/issues/issue-1"]}>
+          <IssueAssigneePausedNotice
+            agent={makeAgent({
+              pauseReason: "provider_quota",
+              metadata: { providerQuotaHoldUntil: "2026-10-03T13:02:00.000Z" },
+            })}
+            issueStatus="in_progress"
+            onResume={vi.fn()}
+          />
+        </MemoryRouter>,
+      );
+    });
+
+    expect(container.textContent).toContain("Dorian is paused until the provider usage limit resets");
+    expect(container.textContent).toContain("2026-10-03T13:02:00.000Z");
+  });
+
   function renderNotice(agent: Agent) {
     act(() => {
       root.render(

@@ -293,6 +293,35 @@ function nextClockTimeInTimeZone(input: {
   return retryAt;
 }
 
+const CODEX_ABSOLUTE_RESET_RE =
+  /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?(?:\s*\(([^)]+)\)|\s+([A-Z]{2,5}))?$/i;
+
+const CODEX_RESET_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+function parseAbsoluteResetDate(clockText: string, now: Date): Date | null {
+  const match = clockText.trim().match(CODEX_ABSOLUTE_RESET_RE);
+  if (!match) return null;
+  const monthIndex = CODEX_RESET_MONTHS.indexOf((match[1] ?? "").slice(0, 3).toLowerCase());
+  const day = Number.parseInt(match[2] ?? "", 10);
+  const year = Number.parseInt(match[3] ?? "", 10);
+  const hour12 = Number.parseInt(match[4] ?? "", 10);
+  const minute = Number.parseInt(match[5] ?? "0", 10);
+  if (monthIndex < 0 || !Number.isInteger(day) || day < 1 || day > 31) return null;
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) return null;
+  if (!Number.isInteger(hour12) || hour12 < 1 || hour12 > 12) return null;
+  if (!Number.isInteger(minute) || minute < 0 || minute > 59) return null;
+  let hour = hour12 % 12;
+  if ((match[6] ?? "").toLowerCase() === "p") hour += 12;
+  const timeZoneHint = match[7] ?? match[8];
+  const timeZone = timeZoneHint
+    ? normalizeResetTimeZone(timeZoneHint)
+    : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  if (!timeZone) return null;
+  const retryAt = dateFromTimeZoneWallClock({ year, month: monthIndex + 1, day, hour, minute, timeZone });
+  if (!retryAt || retryAt.getTime() <= now.getTime()) return null;
+  return retryAt;
+}
+
 function parseLocalClockTime(clockText: string, now: Date): Date | null {
   const normalized = clockText.trim();
   const match = normalized.match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?(?:\s*\(([^)]+)\)|\s+([A-Z]{2,5}))?$/i);
@@ -335,7 +364,8 @@ export function extractCodexRetryNotBefore(input: {
     haystack.match(CODEX_USAGE_LIMIT_RE) ??
     haystack.match(CODEX_USAGE_LIMIT_SUBSCRIPTION_RE);
   if (!usageLimitMatch) return null;
-  return parseLocalClockTime(usageLimitMatch[1] ?? "", now);
+  const clockText = usageLimitMatch[1] ?? "";
+  return parseAbsoluteResetDate(clockText, now) ?? parseLocalClockTime(clockText, now);
 }
 
 export function isCodexTransientUpstreamError(input: {

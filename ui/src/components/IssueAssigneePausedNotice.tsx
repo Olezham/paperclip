@@ -87,11 +87,19 @@ export function IssueAssigneePausedNotice({
   if (agent.pauseReason === "budget_unpriced") return <UnpricedUsagePausedNotice agent={agent} />;
 
   const isBudgetPause = agent.pauseReason === "budget";
+  const isQuotaPause = agent.pauseReason === "provider_quota";
+  const quotaHoldUntil = typeof agent.metadata?.providerQuotaHoldUntil === "string"
+    ? agent.metadata.providerQuotaHoldUntil
+    : null;
   const canResume = Boolean(onResume) && !isBudgetPause && agent.pauseReason !== "company_archived";
 
   const title = isBudgetPause ? (
     <>
       <span className="font-medium">{agent.name}</span> is paused (budget).
+    </>
+  ) : isQuotaPause ? (
+    <>
+      <span className="font-medium">{agent.name}</span> is paused until the provider usage limit resets.
     </>
   ) : (
     <>
@@ -101,11 +109,15 @@ export function IssueAssigneePausedNotice({
 
   const body = isBudgetPause
     ? "Messages won’t get a reply until this is resolved."
-    : agent.pauseReason === "company_archived"
-      ? "Messages won’t get a reply while this company is archived."
-      : agent.pauseReason === "import"
-        ? "Imported paused — resume to get replies."
-        : "Messages won’t get a reply until resumed.";
+    : isQuotaPause
+      ? (quotaHoldUntil
+        ? `The provider reported a reset at ${quotaHoldUntil}. Work stays paused until then.`
+        : "The provider usage limit is exhausted. Work stays paused until the limit resets.")
+      : agent.pauseReason === "company_archived"
+        ? "Messages won’t get a reply while this company is archived."
+        : agent.pauseReason === "import"
+          ? "Imported paused — resume to get replies."
+          : "Messages won’t get a reply until resumed.";
 
   const actions = isBudgetPause ? (
     <Button size="sm" variant="outline" asChild>

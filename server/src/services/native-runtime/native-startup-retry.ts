@@ -3,7 +3,7 @@ import { and, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
 import { connectionGrants, heartbeatRuns, toolConnections, type Db } from "@paperclipai/db";
 import { readProviderFailure, type ProviderFailure } from "@paperclipai/shared";
 import { logger } from "../../middleware/logger.js";
-import { infrastructureRetryDelayMs, PROVIDER_LIMIT_DEFAULT_COOLDOWN_MS } from "../system-recovery-state.js";
+import { infrastructureRetryDelayMs, PROVIDER_LIMIT_DEFAULT_COOLDOWN_MS, PROVIDER_LIMIT_MAX_HOLD_MS } from "../system-recovery-state.js";
 import { isProviderQuotaActionRequired, parseProviderQuotaClockReset } from "../provider-quota-reset.js";
 import { ANTIGRAVITY_CLI_QUOTA_SCOPE } from "../antigravity-swarm-refusal.js";
 
@@ -123,7 +123,10 @@ export async function agentHasProviderLimitEvidence(db: Db, input: {
   const [row] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(
     eq(heartbeatRuns.companyId, input.companyId),
     eq(heartbeatRuns.agentId, input.agentId),
-    gte(heartbeatRuns.startedAt, new Date(input.now.getTime() - NATIVE_PROVIDER_LIMIT_WINDOW_MS)),
+      or(
+        gte(heartbeatRuns.startedAt, new Date(input.now.getTime() - NATIVE_PROVIDER_LIMIT_WINDOW_MS)),
+        sql`coalesce(${heartbeatRuns.resultJson} ->> 'retryNotBefore', ${heartbeatRuns.resultJson} #>> '{providerFailure,retryAt}') > ${input.now.toISOString()}`,
+      ),
     ...(input.runId ? [ne(heartbeatRuns.id, input.runId)] : []),
     or(
       inArray(heartbeatRuns.errorCode, PROVIDER_LIMIT_ERROR_CODES),
@@ -180,7 +183,10 @@ export async function agentProviderLimitCooldown(db: Db, input: {
     .where(and(
       eq(heartbeatRuns.companyId, input.companyId),
       eq(heartbeatRuns.agentId, input.agentId),
-      gte(heartbeatRuns.startedAt, new Date(now - NATIVE_PROVIDER_LIMIT_WINDOW_MS)),
+      or(
+        gte(heartbeatRuns.startedAt, new Date(now - NATIVE_PROVIDER_LIMIT_WINDOW_MS)),
+        sql`coalesce(${heartbeatRuns.resultJson} ->> 'retryNotBefore', ${heartbeatRuns.resultJson} #>> '{providerFailure,retryAt}') > ${input.now.toISOString()}`,
+      ),
       ...(input.runId ? [ne(heartbeatRuns.id, input.runId)] : []),
       ...credentialEvidenceFilter(input.credential),
       // Another quota's limits, and its successes, say nothing about this one.
@@ -236,7 +242,10 @@ export async function agentProviderLimitCooldown(db: Db, input: {
   }
   if (!latest || latest.resetAt <= now) return null;
   return {
-    resetAt: new Date(Math.min(latest.resetAt, now + NATIVE_PROVIDER_LIMIT_WINDOW_MS)),
+    resetAt: new Date(Math.min(
+      latest.resetAt,
+      now + (latest.resetReported ? PROVIDER_LIMIT_MAX_HOLD_MS : NATIVE_PROVIDER_LIMIT_WINDOW_MS),
+    )),
     resetReported: latest.resetReported,
     category: latest.category,
     sourceRunId: latest.sourceRunId,

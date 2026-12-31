@@ -325,6 +325,25 @@ describe("isCodexTransientUpstreamError", () => {
     );
   });
 
+  it("extracts a multi-day credit-exhaustion reset date", () => {
+    const errorMessage = "You've hit your usage limit. Visit https://chatgpt.com/codex/settings/usage to purchase more credits or try again at Oct 3rd, 2026 1:02 PM.";
+    vi.stubEnv("TZ", "UTC");
+    const now = new Date("2026-09-28T10:00:00.000Z");
+
+    expect(isCodexProviderQuotaError({ errorMessage })).toBe(true);
+    expect(extractCodexRetryNotBefore({ errorMessage }, now)?.toISOString()).toBe(
+      "2026-10-03T13:02:00.000Z",
+    );
+  });
+
+  it("ignores a credit-exhaustion reset that is already in the past", () => {
+    const errorMessage = "You've hit your usage limit. Visit https://chatgpt.com/codex/settings/usage to purchase more credits or try again at Oct 3rd, 2026 1:02 PM.";
+    vi.stubEnv("TZ", "UTC");
+    const now = new Date("2026-10-04T10:00:00.000Z");
+
+    expect(extractCodexRetryNotBefore({ errorMessage }, now)).toBeNull();
+  });
+
   it("returns no retry time for the subscription wording without a clock", () => {
     const errorMessage = "You've hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro) to keep going.";
 

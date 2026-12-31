@@ -148,6 +148,7 @@ function SidebarAgentItem({
   const isActive = activeAgentId === routeRef;
   const isPaused = agent.status === "paused";
   const isBudgetPaused = isPaused && (agent.pauseReason === "budget" || agent.pauseReason === "budget_unpriced");
+  const isQuotaPaused = isPaused && agent.pauseReason === "provider_quota";
   const hasInvalidOrgChain = agent.orgChainHealth?.status === "invalid_org_chain";
   const pauseResumeLabel = isPaused ? "Resume agent" : "Pause agent";
   const pauseResumeDisabled = disabled || agent.status === "pending_approval" || isBudgetPaused || (isPaused && hasInvalidOrgChain);
@@ -185,7 +186,10 @@ function SidebarAgentItem({
       }
       liveAccessory={
         agent.pauseReason === "budget" || agent.pauseReason === "budget_unpriced"
-          ? <BudgetSidebarMarker title={agent.pauseReason === "budget" ? "Agent paused by budget" : "Agent paused: a budget has usage with no known price"} /> : undefined
+          ? <BudgetSidebarMarker title={agent.pauseReason === "budget" ? "Agent paused by budget" : "Agent paused: a budget has usage with no known price"} />
+          : isQuotaPaused
+            ? <BudgetSidebarMarker title="Agent paused until the provider usage limit resets" />
+            : undefined
       }
     />
   );

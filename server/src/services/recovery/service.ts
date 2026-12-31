@@ -166,6 +166,7 @@ import { unadmittedChatWakeupCondition } from "../durable-chat-wakeup.js";
 import { issueRecoveryActionService, SOURCE_TERMINAL_RESOLUTION } from "../issue-recovery-actions.js";
 import { PROVIDER_LIMIT_DEFAULT_COOLDOWN_MS } from "../system-recovery-state.js";
 import { isProviderQuotaActionRequired, parseProviderQuotaClockReset } from "../provider-quota-reset.js";
+import { pauseAgentForProviderQuota } from "../provider-quota-hold.js";
 import { hasUnverifiedNativeWorkspaceFinalizationOwner } from "../native-runtime/native-workspace-finalization-recovery-state.js";
 import {
   legacyExecutionNeedsReconciliationWithEvidence,
@@ -1071,7 +1072,6 @@ export function classifyAdapterFailureForRecovery(
   if (parsedClockReset) {
     return {
       kind: "provider_quota",
-      // A calendar reset read after it passed has released the wait.
       retryAt: parsedClockReset > now ? parsedClockReset : now,
       parsedResetTime: true,
     };
@@ -3283,7 +3283,7 @@ export function recoveryService(
           : recoveryCause === "process_lost"
             ? RETRY_FROM_SAVED_WORK_NEXT_ACTION
             : recoveryCause === "provider_quota"
-              ? "The AI provider's usage limit was reached. The same agent continues the task once the limit resets."
+              ? "The AI provider's usage limit was reached. The agent stays paused until the reported reset, then continues the task."
               : isEnvironmentProviderWait
               ? "The sandbox service was unavailable, so no agent work started. Press Retry once it is available again."
               : recoveryCause === "codex_output_inactivity_monitor"
@@ -3357,6 +3357,11 @@ export function recoveryService(
       if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > now.getTime())
         return parsed;
     }
+    const parsedClockReset = parseProviderQuotaClockReset(
+      [latestRun?.error ?? "", JSON.stringify(result)].join("\n"),
+      now,
+    );
+    if (parsedClockReset && parsedClockReset.getTime() > now.getTime()) return parsedClockReset;
     return new Date(now.getTime() + PROVIDER_QUOTA_RECOVERY_DEFAULT_BACKOFF_MS);
   }
 
@@ -5916,6 +5921,13 @@ export function recoveryService(
               latestRun,
               adapterFailureClassification,
             );
+            await pauseAgentForProviderQuota(db, {
+              companyId: issue.companyId,
+              agentId: targetAgentId,
+              retryAt: adapterFailureClassification.retryAt,
+              parsedResetTime: adapterFailureClassification.parsedResetTime,
+              now: recoveryNow,
+            }).catch(() => undefined);
             result.providerQuotaMonitored += 1;
             result.issueIds.push(issue.id);
             continue;

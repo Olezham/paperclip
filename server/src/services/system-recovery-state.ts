@@ -12,6 +12,7 @@ export function infrastructureRetryDelayMs(retryNumber: number, sample: number) 
 }
 /** Assumed provider limit cooldown when the provider reports no reset time. */
 export const PROVIDER_LIMIT_DEFAULT_COOLDOWN_MS = 60 * 60_000;
+export const PROVIDER_LIMIT_MAX_HOLD_MS = 8 * 24 * 60 * 60_000;
 
 export const recoveryFailureCodes = [
   "historical_source_missing", "source_binding_invalid", "allocation_ownership_ambiguous",

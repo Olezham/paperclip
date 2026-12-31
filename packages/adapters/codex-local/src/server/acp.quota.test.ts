@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { classifyCodexTerminalSessionFailure, createCodexAcpExecutor } from "./acp.js";
 import type { AcpxEngineExecutorOptions } from "@paperclipai/adapter-utils/acpx-engine/execute";
 
@@ -104,6 +104,19 @@ it("does not infer quota from the historical generic terminal-limit error", () =
     category: "limit",
     title: "ACP agent reported a terminal limit failure.",
   }, now)).toBeNull();
+});
+
+it("reads a multi-day credit-exhaustion reset from terminal details", () => {
+  vi.stubEnv("TZ", "UTC");
+  expect(classifyCodexTerminalSessionFailure({
+    category: "limit",
+    title: "Codex could not complete the turn",
+    details: "You've hit your usage limit. Visit https://chatgpt.com/codex/settings/usage to purchase more credits or try again at Oct 3rd, 2026 1:02 PM.",
+  }, new Date("2026-09-28T10:00:00.000Z"))).toEqual({
+    errorCode: "provider_quota",
+    errorFamily: "provider_quota",
+    retryNotBefore: "2026-10-03T13:02:00.000Z",
+  });
 });
 
 it("reads usage exhaustion and its reset clock from terminal details", () => {
