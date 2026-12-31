@@ -8,6 +8,8 @@ The `codex_local` adapter runs OpenAI's Codex CLI locally. It supports session p
 ## Prerequisites
 
 - Codex CLI installed (`codex` command available)
+- ChatGPT subscription sign-in needs Codex CLI 0.159.0 or newer. The default model `gpt-6.1-sol` needs 0.159.0. Newer models need the floor recorded by the environment test. Paperclip pins Codex CLI 0.177.4. If the test reports an older CLI, upgrade it with `npm install -g @openai/codex@latest`, or use the CLI that Paperclip installs, then run the test again.
+- New `codex_local` agents run with the Codex sandbox on (`workspace-write`) and with ChatGPT apps and plugins disabled. Set `dangerouslyBypassApprovalsAndSandbox` only for a trusted local experiment. For stronger isolation, run the agent in a container or sandbox environment.
 - Either a host Codex login with `~/.codex/auth.json`, or a per-agent
   `OPENAI_API_KEY` configured in adapter env (Paperclip materializes this into
   `$CODEX_HOME/auth.json` for managed homes; Codex CLI reads credentials from
