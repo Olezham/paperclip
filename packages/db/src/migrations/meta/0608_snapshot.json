@@ -1,6 +1,6 @@
 {
-  "id": "a558fe3b-1222-42a4-9772-a72e28717ec6",
-  "prevId": "d512b8ef-f290-4f13-8674-46ebfff590d1",
+  "id": "bf92897b-1d1d-4ba8-8f5f-0198d704290b",
+  "prevId": "d764bf4c-bfec-46de-aa42-187f96fb3a3a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -19360,7 +19360,35 @@
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": true
+        },
+        "max_agents": {
+          "name": "max_agents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 8
+        },
+        "manager_delegation_enabled": {
+          "name": "manager_delegation_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "website_quality_review_enabled": {
+          "name": "website_quality_review_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "default_agent_skill_keys": {
+          "name": "default_agent_skill_keys",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[\"paperclipai/bundled/paperclip-operations/caveman\",\"paperclipai/bundled/software-development/ponytail\"]'::jsonb"
         },
         "interaction_resolver_governance": {
           "name": "interaction_resolver_governance",
@@ -60905,6 +60933,13 @@
           "notNull": true,
           "default": 0
         },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "text",
@@ -78126,6 +78161,12 @@
         "time_zone": {
           "name": "time_zone",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "submit_with_mod_enter": {
+          "name": "submit_with_mod_enter",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         },

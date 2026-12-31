@@ -75,6 +75,8 @@ import {
   logActivity,
   workTimelineService,
 } from "../services/index.js";
+import { companySkillService } from "../services/company-skills.js";
+import { applyDefaultAgentSkillsToExistingAgents } from "../services/default-agent-skills.js";
 import { isCloudManagedInstance } from "../services/cloud-instance.js";
 import { getHiddenSettings } from "../services/settings-visibility.js";
 import type { StorageService } from "../storage/types.js";
@@ -1436,6 +1438,48 @@ export function companyRoutes(db: Db, storage?: StorageService, options?: Compan
       });
     }
     res.json(company);
+  });
+
+  router.post("/:companyId/default-agent-skills/apply", async (req, res) => {
+    const companyId = req.params.companyId as string;
+    assertBoard(req);
+    await assertCompanyAccess(req, companyId);
+    const existingCompany = await svc.getById(companyId);
+    if (!existingCompany) {
+      res.status(404).json({ error: "Company not found" });
+      return;
+    }
+
+    const companyAgents = await agents.list(companyId);
+    const result = await applyDefaultAgentSkillsToExistingAgents(
+      db,
+      companySkillService(db),
+      companyId,
+      companyAgents.map((agent) => ({
+        id: agent.id,
+        adapterType: agent.adapterType,
+        adapterConfig: (agent.adapterConfig ?? {}) as Record<string, unknown>,
+        status: agent.status,
+      })),
+      async (agentId, adapterConfig) => {
+        await agents.update(agentId, { adapterConfig });
+      },
+    );
+
+    const actor = getActorInfo(req);
+    await logActivity(db, {
+      companyId,
+      actorType: actor.actorType,
+      actorId: actor.actorId,
+      agentId: actor.agentId,
+      runId: actor.runId,
+      agentApiKeyId: actor.agentApiKeyId,
+      action: "company.default_agent_skills_applied",
+      entityType: "company",
+      entityId: companyId,
+      details: result,
+    });
+    res.json(result);
   });
 
   router.patch("/:companyId/branding", async (req, res) => {

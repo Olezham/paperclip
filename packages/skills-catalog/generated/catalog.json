@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packageName": "@paperclipai/skills-catalog",
   "packageVersion": "0.3.1",
-  "generatedAt": "2026-12-31T19:20:45.859Z",
+  "generatedAt": "2026-12-31T19:34:35.667Z",
   "skills": [
     {
       "id": "paperclipai:bundled:docs:doc-maintenance",
@@ -37,6 +37,69 @@
         }
       ],
       "contentHash": "sha256:2e02299210fd17c1fe1867b4ee8c144a11b6fe1fe481f83b8268cfbaaf10f9aa"
+    },
+    {
+      "id": "paperclipai:bundled:paperclip-operations:caveman",
+      "key": "paperclipai/bundled/paperclip-operations/caveman",
+      "kind": "bundled",
+      "category": "paperclip-operations",
+      "slug": "caveman",
+      "name": "caveman",
+      "description": "Keep internal Paperclip comments, status updates, and manager reports terse. Do not shorten client-facing website copy, outreach, marketing text, or other customer deliverables.",
+      "path": "catalog/bundled/paperclip-operations/caveman",
+      "entrypoint": "SKILL.md",
+      "trustLevel": "markdown_only",
+      "compatibility": "compatible",
+      "defaultInstall": false,
+      "recommendedForRoles": [
+        "ceo",
+        "cto",
+        "cmo",
+        "engineer",
+        "designer",
+        "qa",
+        "general"
+      ],
+      "requires": [],
+      "tags": [
+        "communication",
+        "tokens",
+        "brevity",
+        "paperclip"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "skill",
+          "sizeBytes": 5762,
+          "sha256": "72ce6aca5fc33c805cbd703169f6d4a288e1a455d97cf0eb034c9eab3e018d17"
+        },
+        {
+          "path": "examples/internal-status.md",
+          "kind": "markdown",
+          "sizeBytes": 542,
+          "sha256": "587841dace4b54bf17c3dcfbdfde95b24c113023b9f047e9136f83330283316b"
+        },
+        {
+          "path": "LICENSE.md",
+          "kind": "markdown",
+          "sizeBytes": 10759,
+          "sha256": "7066ee2f1ac8fed19b1af83bce717cf685622f0d5d44f9a5bd79dad702478cb6"
+        },
+        {
+          "path": "NOTICE.md",
+          "kind": "markdown",
+          "sizeBytes": 225,
+          "sha256": "4628281804ea6165a2735efd2549f6dcd9d873e392921626c6ed4e3005c18a44"
+        },
+        {
+          "path": "UPSTREAM.md",
+          "kind": "markdown",
+          "sizeBytes": 403,
+          "sha256": "063db5969953baaec8d28667ffc681080188826e07cf372ddad79de00c7a7ff6"
+        }
+      ],
+      "contentHash": "sha256:cf60b2f90cc74f4c52f7c5b9ed87590753e178ee7adc0f94db33d6f20c559daa"
     },
     {
       "id": "paperclipai:bundled:paperclip-operations:issue-triage",
@@ -172,8 +235,8 @@
         {
           "path": "SKILL.md",
           "kind": "skill",
-          "sizeBytes": 1686,
-          "sha256": "083094b9dc28993b6174dc84b5ab71b77f4b0599fd7f0d6c7b6426534ed0f7b4"
+          "sizeBytes": 1843,
+          "sha256": "0d28418f6f349921874a33bd4970cb7ab62f51aa32da0bbd78486d4d79503d42"
         },
         {
           "path": "examples/agency-homepage.md",
@@ -182,7 +245,7 @@
           "sha256": "c229f0f10e3268e3c90243196c0c0c210bff8f19d09e391a6de419ca72997153"
         }
       ],
-      "contentHash": "sha256:93240e9d41160cc842a9f1a7e482804639497bcbe4a48a6112c3b5a5b8c6542d"
+      "contentHash": "sha256:ec74d00156587c105d961bdb74929a78dc6b8a6e355fd22fc086003e34b13fac"
     },
     {
       "id": "paperclipai:bundled:product:paperclip-capsules",
@@ -426,6 +489,62 @@
         }
       ],
       "contentHash": "sha256:90f278c89aa0711be150c1cd2456ca25620d02f36995b113ca9837d756a37f6c"
+    },
+    {
+      "id": "paperclipai:bundled:software-development:ponytail",
+      "key": "paperclipai/bundled/software-development/ponytail",
+      "kind": "bundled",
+      "category": "software-development",
+      "slug": "ponytail",
+      "name": "ponytail",
+      "description": "Write the smallest complete code change, reuse existing code, and keep validation, security, and tests. For client websites, still meet the client-website and website-review quality bar.",
+      "path": "catalog/bundled/software-development/ponytail",
+      "entrypoint": "SKILL.md",
+      "trustLevel": "markdown_only",
+      "compatibility": "compatible",
+      "defaultInstall": false,
+      "recommendedForRoles": [
+        "ceo",
+        "cto",
+        "engineer",
+        "designer",
+        "qa",
+        "general"
+      ],
+      "requires": [],
+      "tags": [
+        "code",
+        "simplicity",
+        "yagni",
+        "reuse"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "skill",
+          "sizeBytes": 4469,
+          "sha256": "0b2a55dfcbcaf4e1899ac863f667eb647d5812abe553a786eb00891aa0c41c58"
+        },
+        {
+          "path": "examples/reuse-site-template.md",
+          "kind": "markdown",
+          "sizeBytes": 402,
+          "sha256": "0100dd09c6970b17dd5cf799bd9f812a91b184b52a4e3b6c93c7659025d6d1c2"
+        },
+        {
+          "path": "LICENSE.md",
+          "kind": "markdown",
+          "sizeBytes": 1071,
+          "sha256": "fb1bc6909ac3ef82d5c22106e32ef682b0cff66788fa915fb9b53b15c9d2f3ab"
+        },
+        {
+          "path": "UPSTREAM.md",
+          "kind": "markdown",
+          "sizeBytes": 301,
+          "sha256": "c6ad5f1157b56d94db8b68cdef0b3a4a09c3f231cc044c0f6964786e72352319"
+        }
+      ],
+      "contentHash": "sha256:73266e1c5220bc85a1c9a598b39bae58c9e46483a01a00e5fe5ed6a24ca69616"
     },
     {
       "id": "paperclipai:optional:browser:agent-browser",

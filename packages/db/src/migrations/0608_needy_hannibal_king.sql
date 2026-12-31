@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ADD COLUMN "default_agent_skill_keys" jsonb DEFAULT '["paperclipai/bundled/paperclip-operations/caveman","paperclipai/bundled/software-development/ponytail"]'::jsonb NOT NULL;

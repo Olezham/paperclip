@@ -43,3 +43,5 @@ Ship a page a client can review. A raw HTML draft is not done.
 ## Done
 
 The page has the required sections, a specific hook, a visible CTA, working mobile layout, and no placeholder copy.
+
+Minimal code does not waive these items. Reuse existing templates and components, then still ship the hook, imagery, mobile layout, and review screenshots.

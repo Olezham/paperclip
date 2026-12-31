@@ -28,6 +28,10 @@ You can also install the optional **Web Agency** team from the teams catalog.
 
 ## Skills
 
+Leave **Default skills for all agents** on. New hires then receive Caveman and Ponytail. Caveman keeps internal comments terse. It does not shorten website copy, outreach, or other customer text. Ponytail keeps code small and still requires the website quality items.
+
+To give those two skills to agents who were already hired, open **Company settings** and click **Apply default skills to all agents**. That adds the skills and keeps skills the agent already has.
+
 Install these catalog skills into the company, then assign them:
 
 | Agent | Skills |

@@ -15,6 +15,8 @@ describe("default agent instructions", () => {
   it("tells a report to start assigned work", async () => {
     const bundle = await loadDefaultAgentInstructionsBundle("default");
     expect(bundle["AGENTS.md"]).toMatch(/assigned to you/i);
+    expect(bundle["AGENTS.md"]).toMatch(/internal comments/i);
+    expect(bundle["AGENTS.md"]).toMatch(/customer deliverables/i);
   });
 
   it("loads role-specific CTO and QA instructions", async () => {

@@ -25,6 +25,10 @@ const companySnapshotSchema: z.ZodType<Company> = z.object({
   maxAgents: z.number().int().positive().default(8),
   managerDelegationEnabled: z.boolean().default(true),
   websiteQualityReviewEnabled: z.boolean().default(true),
+  defaultAgentSkillKeys: z.array(z.string()).default([
+    "paperclipai/bundled/paperclip-operations/caveman",
+    "paperclipai/bundled/software-development/ponytail",
+  ]),
   interactionResolverGovernance: interactionResolverGovernanceSchema,
   feedbackDataSharingEnabled: z.boolean(),
   feedbackDataSharingConsentAt: z.coerce.date().nullable(),

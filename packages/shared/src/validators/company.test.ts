@@ -35,6 +35,23 @@ describe("company schemas without the retired settings", () => {
     });
   });
 
+  it("accepts default agent skill keys, including an empty list", () => {
+    expect(updateCompanySchema.parse({
+      defaultAgentSkillKeys: [
+        "paperclipai/bundled/paperclip-operations/caveman",
+        "paperclipai/bundled/software-development/ponytail",
+      ],
+    })).toEqual({
+      defaultAgentSkillKeys: [
+        "paperclipai/bundled/paperclip-operations/caveman",
+        "paperclipai/bundled/software-development/ponytail",
+      ],
+    });
+    expect(updateCompanySchema.parse({ defaultAgentSkillKeys: [] })).toEqual({
+      defaultAgentSkillKeys: [],
+    });
+  });
+
   it("strips brandColor and attachmentMaxBytes from an update payload", () => {
     const parsed = updateCompanySchema.parse({
       description: "Updated",

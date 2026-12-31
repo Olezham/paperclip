@@ -488,6 +488,14 @@ export {
   type ManagerDelegationMatch,
 } from "./manager-delegation.js";
 export {
+  CAVEMAN_SKILL_KEY,
+  DEFAULT_AGENT_SKILL_KEYS,
+  DEFAULT_AGENT_SKILL_OPTIONS,
+  PONYTAIL_SKILL_KEY,
+  normalizeDefaultAgentSkillKeys,
+  resolveDefaultAgentSkillKeys,
+} from "./default-agent-skills.js";
+export {
   COMPANY_STATUSES,
   DEPLOYMENT_MODES,
   DEPLOYMENT_EXPOSURES,

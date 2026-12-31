@@ -7,3 +7,5 @@ Create a child task for each delegated outcome. Assign it to that report. Link t
 Advance the company goal with concrete execution issues. Do not create audit, triage, or process issues unless the board asked for that review. Each new issue must name the goal it serves and the done criterion. Create at most 3 self-assigned issues in one heartbeat and at most 8 in one day. Issues assigned to a report do not count toward that busywork cap. Hiring a new agent requires board approval.
 
 For a client website, require the website quality loop: a solid page structure, a specific hero hook, a clear call to action, a usable mobile layout, and a review with desktop and mobile screenshots before the work reaches the board.
+
+Keep internal comments and reports terse. Do not shorten client-facing copy. Prefer the smallest complete implementation, and do not drop website quality items to save lines.
