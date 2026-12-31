@@ -149,6 +149,7 @@ import { z } from "zod";
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { loadTaskGroups } from "../services/task-groups.js";
 import { assertAgentIssueCreationAllowed } from "../services/agent-issue-creation-guard.js";
+import { applyCompanyWebsiteQualityReview, buildIssueDelegationContext } from "../services/website-quality-review.js";
 import type { Db } from "@paperclipai/db";
 import type { ChatChannelService } from "../services/chat-channels.js";
 import { ANTIGRAVITY_SWARM_COMMAND, ANTIGRAVITY_SWARM_UNAVAILABLE, antigravitySwarmCommentRefusal, antigravitySwarmRequestFromComment, antigravitySwarmRequestRefusal, applyAntigravitySwarmMarkers, loadAntigravitySwarmCommentMarkers, loadAntigravitySwarmCommentMarkersForIssues, recordAntigravitySwarmRequest, withAntigravitySwarmMarkers } from "../services/antigravity-swarm.js";
@@ -11023,6 +11024,13 @@ export function issueRoutes(
         : null,
       planReviewContext,
       documentReviewContext,
+      delegation: await buildIssueDelegationContext(db, {
+        companyId: issue.companyId,
+        assigneeAgentId: issue.assigneeAgentId,
+        status: issue.status,
+        title: issue.title,
+        description: issue.description,
+      }),
       taskQuestionContext: await readTaskQuestionContext(db, {
         companyId: issue.companyId, issueId: issue.id,
         runId: req.actor.type === "agent" ? req.actor.runId : undefined,
@@ -14870,12 +14878,19 @@ export function issueRoutes(
       );
 
       const executionPolicy = applyActorMonitorScheduledBy(
-        await resolveCreatedIssueExecutionPolicy(
-          req,
+        await applyCompanyWebsiteQualityReview(db, {
           companyId,
-          createAssignmentScope.projectId,
-          createBody.executionPolicy,
-        ),
+          title: createBody.title ?? null,
+          description: createBody.description ?? null,
+          assigneeAgentId: createBody.assigneeAgentId ?? null,
+          assigneeUserId: rawCreateBody.assigneeUserId ?? null,
+          existingPolicy: await resolveCreatedIssueExecutionPolicy(
+            req,
+            companyId,
+            createAssignmentScope.projectId,
+            createBody.executionPolicy,
+          ),
+        }),
         actor.actorType,
       );
       await assertCanManageIssueMonitor(
@@ -14943,6 +14958,7 @@ export function issueRoutes(
           title: createInput.title ?? null,
           description: createInput.description ?? null,
           acceptanceCriteria: createInput.acceptanceCriteria ?? null,
+          assigneeAgentId: createBody.assigneeAgentId ?? null,
         });
       }
       const createAcceptedIssue = (data: typeof createInput) => {
@@ -15370,6 +15386,7 @@ export function issueRoutes(
           title: createBody.title ?? null,
           description: createBody.description ?? null,
           acceptanceCriteria: createBody.acceptanceCriteria ?? null,
+          assigneeAgentId: createBody.assigneeAgentId ?? null,
         });
       }
       const serializationContext = childSerializationContext;
@@ -15377,12 +15394,19 @@ export function issueRoutes(
         ? await findCurrentSerializedWatchdogChild(parent)
         : null;
       const executionPolicy = applyActorMonitorScheduledBy(
-        await resolveCreatedIssueExecutionPolicy(
-          req,
-          parent.companyId,
-          childAssignmentScope.projectId,
-          createBody.executionPolicy,
-        ),
+        await applyCompanyWebsiteQualityReview(db, {
+          companyId: parent.companyId,
+          title: createBody.title ?? null,
+          description: createBody.description ?? null,
+          assigneeAgentId: createBody.assigneeAgentId ?? null,
+          assigneeUserId: createBody.assigneeUserId ?? null,
+          existingPolicy: await resolveCreatedIssueExecutionPolicy(
+            req,
+            parent.companyId,
+            childAssignmentScope.projectId,
+            createBody.executionPolicy,
+          ),
+        }),
         actor.actorType,
       );
       await assertCanManageIssueMonitor(

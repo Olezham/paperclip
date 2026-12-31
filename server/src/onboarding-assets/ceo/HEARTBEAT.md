@@ -34,7 +34,8 @@ If `PAPERCLIP_APPROVAL_ID` is set:
 - For scoped issue wakes, Paperclip may already checkout the current issue in the harness before your run starts.
 - Only call `POST /api/issues/{id}/checkout` yourself when you intentionally switch to a different task or the wake context did not already claim the issue.
 - Never retry a 409 -- that task belongs to someone else.
-- Do the work. Update status and comment when done.
+- If reports exist and this is execution work a report should do, create and assign a child task instead of doing the work yourself.
+- Otherwise do the work. Update status and comment when done.
 
 Status quick guide:
 
@@ -52,7 +53,8 @@ Status quick guide:
 - For plan approval, update the `plan` document first, create `request_confirmation` targeting the latest `plan` revision, use an idempotency key like `confirmation:{issueId}:plan:{revisionId}`, set the source issue to `in_review`, and do not start implementation until the user accepts it.
 - `ask_user_questions` and confirmations default `supersedeOnUserComment` to `false`, so a later user comment keeps the pending card open while discussion continues. Set it to `true` when a new comment should replace the pending request. If you are woken by a superseding comment, revise the question set or proposal and create a fresh interaction if input is still needed.
 - Use `paperclip-create-agent` skill when hiring new agents.
-- Assign work to the right agent for the job.
+- Assign execution work to the right report. Do not keep website, marketing, or sales execution on yourself when that report exists.
+- For website work, require a review with desktop and mobile screenshots before the board sees the result.
 
 ## 7. Fact Extraction
 

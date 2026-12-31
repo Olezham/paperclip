@@ -1,6 +1,6 @@
 {
-  "id": "d512b8ef-f290-4f13-8674-46ebfff590d1",
-  "prevId": "663fdaa6-5577-4083-8bef-1819586d3e74",
+  "id": "d764bf4c-bfec-46de-aa42-187f96fb3a3a",
+  "prevId": "66c945c2-2054-46f1-8d63-2f22484edbdc",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -19360,7 +19360,28 @@
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": true
+        },
+        "max_agents": {
+          "name": "max_agents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 8
+        },
+        "manager_delegation_enabled": {
+          "name": "manager_delegation_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "website_quality_review_enabled": {
+          "name": "website_quality_review_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "interaction_resolver_governance": {
           "name": "interaction_resolver_governance",
@@ -54595,6 +54616,40 @@
           "concurrently": true,
           "method": "btree",
           "with": {}
+        },
+        "issues_company_project_visible_updated_idx": {
+          "name": "issues_company_project_visible_updated_idx",
+          "columns": [
+            {
+              "expression": "company_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"issues\".\"hidden_at\" IS NULL AND \"issues\".\"conversation_agent_id\" IS NULL AND \"issues\".\"project_id\" IS NOT NULL",
+          "concurrently": true,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -60870,6 +60925,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         },
         "created_by_user_id": {
           "name": "created_by_user_id",
@@ -78092,6 +78154,12 @@
         "time_zone": {
           "name": "time_zone",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "submit_with_mod_enter": {
+          "name": "submit_with_mod_enter",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         },

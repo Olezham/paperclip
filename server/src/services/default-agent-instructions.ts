@@ -3,6 +3,11 @@ import fs from "node:fs/promises";
 const DEFAULT_AGENT_BUNDLE_FILES = {
   default: ["AGENTS.md"],
   ceo: ["AGENTS.md"],
+  cto: ["AGENTS.md"],
+  cmo: ["AGENTS.md"],
+  engineer: ["AGENTS.md"],
+  designer: ["AGENTS.md"],
+  qa: ["AGENTS.md"],
 } as const;
 
 type DefaultAgentBundleRole = keyof typeof DEFAULT_AGENT_BUNDLE_FILES;
@@ -23,5 +28,8 @@ export async function loadDefaultAgentInstructionsBundle(role: DefaultAgentBundl
 }
 
 export function resolveDefaultAgentInstructionsBundleRole(role: string): DefaultAgentBundleRole {
-  return role === "ceo" ? "ceo" : "default";
+  if (role === "ceo" || role === "cto" || role === "cmo" || role === "engineer" || role === "designer" || role === "qa") {
+    return role;
+  }
+  return "default";
 }

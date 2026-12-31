@@ -48,6 +48,8 @@ export interface Company {
   budgetOwnerUserId: string | null;
   requireBoardApprovalForNewAgents: boolean;
   maxAgents?: number;
+  managerDelegationEnabled?: boolean;
+  websiteQualityReviewEnabled?: boolean;
   interactionResolverGovernance: InteractionResolverGovernance;
   feedbackDataSharingEnabled: boolean;
   feedbackDataSharingConsentAt: Date | null;

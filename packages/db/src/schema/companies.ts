@@ -34,6 +34,8 @@ export const companies = pgTable(
       .notNull()
       .default(true),
     maxAgents: integer("max_agents").notNull().default(8),
+    managerDelegationEnabled: boolean("manager_delegation_enabled").notNull().default(true),
+    websiteQualityReviewEnabled: boolean("website_quality_review_enabled").notNull().default(true),
     interactionResolverGovernance: jsonb("interaction_resolver_governance")
       .$type<InteractionResolverGovernance>()
       .notNull()

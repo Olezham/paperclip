@@ -25,6 +25,16 @@ describe("company schemas without the retired settings", () => {
     expect(updateCompanySchema.safeParse({ maxAgents: 0 }).success).toBe(false);
   });
 
+  it("accepts manager delegation and website review settings", () => {
+    expect(updateCompanySchema.parse({
+      managerDelegationEnabled: false,
+      websiteQualityReviewEnabled: true,
+    })).toEqual({
+      managerDelegationEnabled: false,
+      websiteQualityReviewEnabled: true,
+    });
+  });
+
   it("strips brandColor and attachmentMaxBytes from an update payload", () => {
     const parsed = updateCompanySchema.parse({
       description: "Updated",

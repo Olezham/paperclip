@@ -55,4 +55,15 @@ describe("CEO issue creation guard", () => {
       title: "Audit open work",
     })).resolves.toBeUndefined();
   });
+
+  it("does not apply the busywork cap to an issue assigned to a report", async () => {
+    await expect(assertAgentIssueCreationAllowed(dbFor("ceo", "goal-1") as never, {
+      companyId: "company",
+      agentId: "ceo",
+      goalId: "goal-1",
+      title: "Build the client website",
+      description: "Done when the homepage is live.",
+      assigneeAgentId: "cto",
+    })).resolves.toBeUndefined();
+  });
 });

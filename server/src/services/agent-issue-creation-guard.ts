@@ -21,6 +21,7 @@ export async function assertAgentIssueCreationAllowed(
     title?: string | null;
     description?: string | null;
     acceptanceCriteria?: string[] | null;
+    assigneeAgentId?: string | null;
   },
 ) {
   const [agent] = await db
@@ -65,6 +66,9 @@ export async function assertAgentIssueCreationAllowed(
   if (META_TITLE.test(input.title ?? "")) {
     throw unprocessable("A CEO or manager issue must advance the goal. Do not create audit, triage, or sweep issues unless the board asked for that review.");
   }
+
+  const delegatedToReport = Boolean(input.assigneeAgentId && input.assigneeAgentId !== input.agentId);
+  if (delegatedToReport) return;
 
   const dayStart = new Date();
   dayStart.setUTCHours(0, 0, 0, 0);

@@ -3346,12 +3346,15 @@ function inlineAgentFileMimeType(filename: string): string | null {
     adapterConfig?: Record<string, unknown>,
   ): AgentDesiredSkillEntry[] | undefined {
     if (adapterType === "paperclip_runner" && ["openai_dot", "grok_bot", "claude_duet"].includes(String(adapterConfig?.provider))) return undefined;
-    if (role !== "ceo" && !boardOnboardingFirstAgent) return undefined;
+    const managerRole = role === "ceo" || role === "cto" || role === "cmo" || role === "pm";
+    if (!managerRole && !boardOnboardingFirstAgent) return undefined;
     const adapter = findActiveServerAdapter(adapterType);
     if (!adapter?.listSkills && !adapter?.syncSkills) return undefined;
     const keys = boardOnboardingFirstAgent
       ? [...PAPERCLIP_CORE_SKILL_KEYS, ONBOARDING_FIRST_TASK_SKILL_KEY]
-      : PAPERCLIP_CORE_SKILL_KEYS;
+      : role === "ceo"
+        ? PAPERCLIP_CORE_SKILL_KEYS
+        : PAPERCLIP_CORE_SKILL_KEYS.filter((key) => key !== "paperclipai/paperclip/paperclip-create-agent");
     return keys
       .filter((key) => adapterType !== "paperclip_runner" || key !== PAPERCLIP_OPERATIONAL_SKILL_KEY)
       .map((key) => ({ key, versionId: null }));

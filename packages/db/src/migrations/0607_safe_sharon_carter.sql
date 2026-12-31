@@ -1,0 +1,3 @@
+-- paperclip:migration-compat online_compatible: Adds two boolean company settings with constant defaults. Existing companies receive the defaults, and the previous release can keep inserting companies.
+ALTER TABLE "companies" ADD COLUMN "manager_delegation_enabled" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "companies" ADD COLUMN "website_quality_review_enabled" boolean DEFAULT true NOT NULL;

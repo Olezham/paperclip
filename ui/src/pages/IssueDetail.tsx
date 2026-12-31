@@ -493,6 +493,7 @@ import {
   isUuidLike,
   type CompactIssue,
   type ExecutionAgentQueue,
+  managerDoingReportWork,
 } from "@paperclipai/shared";
 import { AgentQueueWaitChip } from "@/components/AgentQueueWait";
 import { agentQueueWaitOf, isWaitingToStart } from "@/lib/agent-queue-wait";
@@ -3955,6 +3956,17 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
     for (const a of agents ?? []) map.set(a.id, a);
     return map;
   }, [agents]);
+  const managerReportWork = useMemo(() => {
+    if (!issue) return null;
+    return managerDoingReportWork({
+      managerDelegationEnabled: loadedIssueCompany?.managerDelegationEnabled,
+      assigneeAgentId: issue.assigneeAgentId,
+      status: issue.status,
+      title: issue.title,
+      description: issue.description,
+      agents: agents ?? [],
+    });
+  }, [agents, issue, loadedIssueCompany?.managerDelegationEnabled]);
   const userProfileMap = useMemo(
     () => buildCompanyUserProfileMap(companyMembers?.users),
     [companyMembers?.users],
@@ -8873,6 +8885,22 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
             <p role="status" className="text-sm text-muted-foreground">Reply sent. Send a message to continue.</p>
           )}
 
+          {managerReportWork ? (
+            <div
+              role="status"
+              data-testid="manager-report-work-warning"
+              className={cn(
+                "flex items-center gap-3 rounded-lg border border-warning/25 bg-warning-surface p-4 text-sm text-foreground",
+                shellSectionClass,
+                isMobile ? "mt-4" : "mt-3",
+              )}
+            >
+              <AlertTriangle className="size-5 shrink-0 text-warning" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                This manager is doing work a report should do. Assign it to {managerReportWork.report.name}. {managerReportWork.reason}.
+              </span>
+            </div>
+          ) : null}
           {issue.hiddenAt && (
             <div
               className={cn(

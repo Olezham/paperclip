@@ -48,6 +48,8 @@ export const updateCompanySchema = objectWithoutDefaults(
       budgetOwnerUserId: z.string().min(1).nullable().optional(),
       requireBoardApprovalForNewAgents: z.boolean().optional(),
       maxAgents: z.number().int().min(1).max(200).optional(),
+      managerDelegationEnabled: z.boolean().optional(),
+      websiteQualityReviewEnabled: z.boolean().optional(),
       interactionResolverGovernance: interactionResolverGovernanceSchema.optional(),
       feedbackDataSharingEnabled: z.boolean().optional(),
       feedbackDataSharingConsentAt: z.coerce.date().nullable().optional(),
