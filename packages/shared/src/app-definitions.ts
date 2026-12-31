@@ -605,6 +605,24 @@ export function recommendedDefaultsForApp(app: AppDefinition, methodKey?: string
       askFirstRiskLevels: ["write", "destructive"],
     };
   }
+  // Sending a message, publishing, or deploying leaves the company. New
+  // connections keep reads usable and put those writes behind board approval.
+  if (
+    app.slug === "slack" ||
+    app.slug === "slackbot" ||
+    app.slug === "gmail" ||
+    app.slug === "agentmail" ||
+    app.slug === "linkedin" ||
+    app.slug === "buffer" ||
+    app.slug === "vercel" ||
+    app.slug === "railway" ||
+    app.slug === "netlify"
+  ) {
+    return {
+      access: "all_agents",
+      askFirstRiskLevels: ["write", "destructive"],
+    };
+  }
   return {
     access: "all_agents",
     askFirstRiskLevels: [],

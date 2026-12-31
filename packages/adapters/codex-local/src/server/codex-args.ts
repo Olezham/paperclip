@@ -70,6 +70,9 @@ export function buildCodexExecArgs(
   if (!bypass && options.networkAccess === false) {
     args.push("-c", "sandbox_workspace_write.network_access=false");
   }
+  if (!bypass) {
+    args.push("-c", "features.apps=false", "-c", "features.plugins=false");
+  }
   if (options.resumeSessionId) args.push("resume", options.resumeSessionId, "-");
   else args.push("-");
 

@@ -932,7 +932,16 @@ describe("AppDefinition catalog", () => {
           app.slug === "kitful" ||
           app.slug === "lovable" ||
           app.slug === "greptile" ||
-          (app.slug === "gmail" && method.capabilityProfile?.key === "archive")
+          (app.slug === "gmail" && method.capabilityProfile?.key === "archive") ||
+          app.slug === "slack" ||
+          app.slug === "slackbot" ||
+          app.slug === "gmail" ||
+          app.slug === "agentmail" ||
+          app.slug === "linkedin" ||
+          app.slug === "buffer" ||
+          app.slug === "vercel" ||
+          app.slug === "railway" ||
+          app.slug === "netlify"
         ) {
           expect(recommendedDefaultsForApp(app, method.key)).toEqual({
             access: "all_agents",
@@ -2029,7 +2038,7 @@ describe("SpreadJam and Okara first-class remote MCP connectors", () => {
     ]);
     expect(recommendedDefaultsForApp(buffer!, "mcp-api-key")).toEqual({
       access: "all_agents",
-      askFirstRiskLevels: [],
+      askFirstRiskLevels: ["write", "destructive"],
     });
     expect(isRetiredReconnectableConnectionMethod("buffer", "mcp-oauth")).toBe(true);
     expect(isRetiredReconnectableConnectionMethod("buffer", "managed")).toBe(false);
@@ -3884,8 +3893,8 @@ it("exposes Netlify in the app store with PAT + DCR OAuth, reviewed MCP tools, a
   expect(app!.reviewedTools?.write).toHaveLength(4);
   expect(app!.reviewedTools?.destructive).toHaveLength(2);
   expect(app!.methods.map((m) => m.key)).toEqual(["mcp-api-key", "mcp-oauth"]);
-  expect(recommendedDefaultsForApp(app!, "mcp-api-key")).toEqual({ access: "all_agents", askFirstRiskLevels: [] });
-  expect(recommendedDefaultsForApp(app!, "mcp-oauth")).toEqual({ access: "all_agents", askFirstRiskLevels: [] });
+  expect(recommendedDefaultsForApp(app!, "mcp-api-key")).toEqual({ access: "all_agents", askFirstRiskLevels: ["write", "destructive"] });
+  expect(recommendedDefaultsForApp(app!, "mcp-oauth")).toEqual({ access: "all_agents", askFirstRiskLevels: ["write", "destructive"] });
 });
 
 it("exposes Postman in the app store with reviewed tools, agent instructions, and Allowed defaults", () => {

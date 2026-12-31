@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { askFirstCatalogEntryIdsFor } from "./connection-defaults";
 
-const action = (catalogEntryId: string, riskLevel: string) =>
-  ({ catalogEntryId, riskLevel }) as never;
+const action = (catalogEntryId: string, riskLevel: string, toolName = catalogEntryId) =>
+  ({ catalogEntryId, riskLevel, toolName }) as never;
 
 describe("askFirstCatalogEntryIdsFor", () => {
   const result = {
@@ -35,6 +35,18 @@ describe("askFirstCatalogEntryIdsFor", () => {
     expect(
       askFirstCatalogEntryIdsFor({ ...result, suggestedDefaults: { askFirstRiskLevels: [] } }, () => true),
     ).toEqual([]);
+  });
+
+  it("gates an outbound send even when the connection policy is otherwise open", () => {
+    expect(
+      askFirstCatalogEntryIdsFor({
+        actions: {
+          readOnly: [action("read-1", "read", "search_messages")],
+          canMakeChanges: [action("send-1", "write", "send_email"), action("write-1", "write", "update_record")],
+        },
+        suggestedDefaults: { askFirstRiskLevels: [] },
+      }, () => true),
+    ).toEqual(["send-1"]);
   });
 
   it("gates nothing rather than throwing when the field is missing or malformed", () => {
