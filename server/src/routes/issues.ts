@@ -1,3 +1,6 @@
+import { documentLiveRooms } from "../services/document-live-rooms.js";
+import { MERGED_EDITS_NOTICE } from "../services/document-merge.js";
+import { describeAcceptedSuggestions } from "../services/document-suggestions.js";
 import { changeCommentReactionSchema, updateChatSettingsSchema } from "@paperclipai/shared";
 import { changeCommentReaction, withCommentReactions } from "../services/comment-reactions.js";
 import { filterActorReadableAssetIds } from "../services/asset-content-access.js";
@@ -525,6 +528,7 @@ import {
   issueReadSqlCondition,
   resolveBoardIssueReadShape,
   projectReadSqlCondition,
+  type AuthorizationActor,
 } from "../services/authorization.js";
 import { stalledReviewDecisionService } from "../services/stalled-review-decisions.js";
 import { environmentService } from "../services/environments.js";
@@ -2605,22 +2609,31 @@ function readSecretProposalContinuationContext(interaction: {
   const payload = readObject(interaction.payload);
   const proposal = readObject(payload.secretProposal);
   const proposalId = readNonEmptyString(proposal.proposalId);
-  const configPath = readNonEmptyString(proposal.configPath);
-  if (!proposalId || !configPath) return null;
+  const proposalKind = proposal.proposalKind === "secret" ? "secret" : "binding";
+  const selfEnvVarName = readNonEmptyString(proposal.selfEnvVarName);
+  const configPath = readNonEmptyString(proposal.configPath) ?? (selfEnvVarName ? `env.${selfEnvVarName}` : null);
+  const sourceSecretLabel = readNonEmptyString(proposal.sourceSecretLabel);
+  if (!proposalId || (proposalKind === "binding" && !configPath)) return null;
   const result = readObject(interaction.result);
   const execution = readObject(result.secretProposal);
   const executionStatus = readNonEmptyString(execution.status);
   const errorCode = readNonEmptyString(execution.errorCode);
-  const sourceSecretLabel = readNonEmptyString(proposal.sourceSecretLabel);
 
   if (interaction.status === "rejected") {
     return {
       proposalId,
-      configPath,
+      proposalKind,
+      ...(selfEnvVarName ? { selfEnvVarName } : {}),
+      ...(configPath ? { configPath } : {}),
+      ...(sourceSecretLabel ? { sourceSecretLabel } : {}),
       decision: "rejected",
       executionStatus: "rejected",
       instructions:
-        "the secret binding proposal was rejected; do not assume the alias exists.",
+        proposalKind === "secret"
+          ? selfEnvVarName
+            ? `the company secret proposal (with env.${selfEnvVarName} self-access) was rejected; do not assume the secret or binding was created.`
+            : "the company secret proposal was rejected; do not assume the secret was saved."
+          : "the secret binding proposal was rejected; do not assume the alias exists.",
     };
   }
   if (
@@ -2632,21 +2645,34 @@ function readSecretProposalContinuationContext(interaction: {
   if (executionStatus === "executed") {
     return {
       proposalId,
-      configPath,
+      proposalKind,
+      ...(selfEnvVarName ? { selfEnvVarName } : {}),
+      ...(configPath ? { configPath } : {}),
       decision: "accepted",
       executionStatus,
       ...(sourceSecretLabel ? { sourceSecretLabel } : {}),
-      instructions: `the binding was created at ${configPath}; verify it with GET /api/agents/me/secrets before using it.`,
+      instructions:
+        proposalKind === "secret"
+          ? selfEnvVarName
+            ? `the company secret ${sourceSecretLabel ?? "proposal"} was approved, saved, and bound to env.${selfEnvVarName}; verify it with GET /api/agents/me/secrets before using it.`
+            : `the company secret ${sourceSecretLabel ?? "proposal"} was approved and saved.`
+          : `the binding was created at ${configPath}; verify it with GET /api/agents/me/secrets before using it.`,
     };
   }
   return {
     proposalId,
-    configPath,
+    proposalKind,
+    ...(selfEnvVarName ? { selfEnvVarName } : {}),
+    ...(configPath ? { configPath } : {}),
     decision: "accepted",
     executionStatus,
     ...(errorCode ? { errorCode } : {}),
     instructions:
-      "the binding was not created; inspect the failure comment and submit a fresh proposal after fixing the cause.",
+      proposalKind === "secret"
+        ? selfEnvVarName
+          ? "the company secret and self-access binding were not created; inspect the failure comment and submit a fresh proposal after fixing the cause."
+          : "the company secret was not saved; inspect the failure comment and submit a fresh proposal after fixing the cause."
+        : "the binding was not created; inspect the failure comment and submit a fresh proposal after fixing the cause.",
   };
 }
 
@@ -2669,6 +2695,7 @@ export async function withdrawIssueThreadInteractionAndNotify(input: {
   interactionId: string;
   body: WithdrawIssueThreadInteraction;
   actor: ReturnType<typeof getActorInfo>;
+  authorizationActor?: AuthorizationActor;
   /** A person may withdraw a card that outlived its closed task. */
   allowClosedIssueForHuman?: boolean;
   /**
@@ -2692,6 +2719,7 @@ export async function withdrawIssueThreadInteractionAndNotify(input: {
     input.interactionId,
     input.body,
     {
+      authorizationActor: input.authorizationActor,
       agentId: actor.agentId,
       runId: actor.runId,
       source: actor.actorSource,
@@ -9354,6 +9382,7 @@ export function issueRoutes(
               comments,
               latestCommentId: window.latestCommentId,
               oldestCommentId: window.oldestCommentId,
+              conversationBoundaryCommentId: issue.conversationBoundaryCommentId,
               hasMore: window.hasMore,
             }
           : {
@@ -9487,6 +9516,7 @@ export function issueRoutes(
       executionRunId: string | null;
       executionWorkspaceId: string | null;
       conversationAgentId?: string | null;
+      conversationBoundaryCommentId?: string | null;
     },
   >(
     req: Request,
@@ -9540,6 +9570,7 @@ export function issueRoutes(
             comments,
             latestCommentId: window.latestCommentId,
             oldestCommentId: window.oldestCommentId,
+            conversationBoundaryCommentId: issue.conversationBoundaryCommentId,
             hasMore: window.hasMore,
           }
         : {
@@ -12973,8 +13004,10 @@ export function issueRoutes(
           documentKey: thread.documentKey,
           documentId: thread.documentId,
           threadId: thread.id,
+          ...(thread.kind === "suggestion" ? { kind: thread.kind } : {}),
           commentId: firstComment?.id ?? null,
           revisionNumber: thread.currentRevisionNumber,
+          ...(firstComment?.askedAgentId ? { askedAgentId: firstComment.askedAgentId } : {}),
           quote: thread.selectedText.slice(0, 240),
           ...summarizeIssueReferenceActivityDetails({
             addedReferencedIssues: referenceDiff.addedReferencedIssues.map(
@@ -13092,6 +13125,7 @@ export function issueRoutes(
           threadId: comment.threadId,
           commentId: comment.id,
           bodySnippet: comment.body.slice(0, 120),
+          ...(comment.askedAgentId ? { askedAgentId: comment.askedAgentId } : {}),
           ...summarizeIssueReferenceActivityDetails({
             addedReferencedIssues: referenceDiff.addedReferencedIssues.map(
               summarizeIssueRelationForActivity,
@@ -13151,9 +13185,11 @@ export function issueRoutes(
         runId: actor.runId,
         agentApiKeyId: actor.agentApiKeyId,
         action:
-          thread.status === "resolved"
-            ? "issue.document_annotation_thread_resolved"
-            : "issue.document_annotation_thread_reopened",
+          req.body.suggestion
+            ? "issue.document_suggestion_updated"
+            : thread.status === "resolved"
+              ? "issue.document_annotation_thread_resolved"
+              : "issue.document_annotation_thread_reopened",
         entityType: "issue",
         entityId: issue.id,
         details: {
@@ -13162,6 +13198,7 @@ export function issueRoutes(
           documentId: thread.documentId,
           threadId: thread.id,
           status: thread.status,
+          ...(thread.suggestionOutcome ? { suggestionOutcome: thread.suggestionOutcome } : {}),
         },
       });
       res.json(thread);
@@ -13330,21 +13367,52 @@ export function issueRoutes(
       const actor = getActorInfo(req);
       const referenceSummaryBefore =
         await issueReferencesSvc.listIssueReferenceSummary(issue.id);
+      let acceptedSuggestions: Awaited<
+        ReturnType<typeof documentAnnotationsSvc.acceptSuggestions>
+      > = [];
+      const { live } = req.body;
+      const liveDocument = live && req.actor.type === "board"
+        ? await documentsSvc.getIssueDocumentByKey(issue.id, keyParsed.data)
+        : null;
+      const liveSave = liveDocument
+        ? { companyId: issue.companyId, documentId: liveDocument.id, stamp: live }
+        : null;
+      const contributorUserIds = liveSave ? documentLiveRooms.contributorsOf(liveSave) : [];
       const result = await documentsSvc.upsertIssueDocument({
         issueId: issue.id,
         key: keyParsed.data,
         title: req.body.title ?? null,
         format: req.body.format,
         body: req.body.body,
-        changeSummary: req.body.changeSummary ?? null,
+        changeSummary:
+          req.body.changeSummary ??
+          describeAcceptedSuggestions(req.body.acceptedSuggestions),
         baseRevisionId: req.body.baseRevisionId ?? null,
         createdByAgentId: actor.agentId ?? null,
         createdByUserId: actor.actorType === "user" ? actor.actorId : null,
+        contributorUserIds,
         createdByRunId: actor.runId ?? null,
         lockedDocumentStrategy:
           req.actor.type === "agent" ? "create_new_document" : "conflict",
+        mergesIntoOpenDocument: req.actor.type === "agent",
+        live: liveSave?.stamp,
+        includesLive: req.actor.type === "board" ? req.body.includesLive : undefined,
+        beforeRevisionWrite: req.body.acceptedSuggestions?.length
+          ? async (tx, documentId) => {
+              acceptedSuggestions =
+                await documentAnnotationsSvc.acceptSuggestions(tx, {
+                  issueId: issue.id,
+                  documentId,
+                  suggestions: req.body.acceptedSuggestions,
+                  actor: annotationActorInput(req).annotationActor,
+                });
+            }
+          : undefined,
       });
       const doc = result.document;
+      if (liveSave && doc.latestRevisionId) {
+        documentLiveRooms.recordSave(liveSave, { id: doc.latestRevisionId, number: doc.latestRevisionNumber, body: doc.body });
+      }
       const redirectedFromLockedDocument =
         "redirectedFromLockedDocument" in result
           ? result.redirectedFromLockedDocument
@@ -13388,6 +13456,10 @@ export function issueRoutes(
           revisionId: doc.latestRevisionId,
           revisionNumber: doc.latestRevisionNumber,
           redirectedFromLockedDocument,
+          ...(contributorUserIds.length > 0 ? { contributorUserIds } : {}),
+          ...(acceptedSuggestions.length > 0
+            ? { acceptedSuggestionCount: acceptedSuggestions.length }
+            : {}),
           ...summarizeIssueReferenceActivityDetails({
             addedReferencedIssues: referenceDiff.addedReferencedIssues.map(
               summarizeIssueRelationForActivity,
@@ -13401,6 +13473,32 @@ export function issueRoutes(
           }),
         },
       });
+
+      if (acceptedSuggestions.length > 0) {
+        await logActivitiesBatch(
+          db,
+          acceptedSuggestions.map(({ id: threadId }) => ({
+            companyId: issue.companyId,
+            actorType: actor.actorType,
+            actorId: actor.actorId,
+            agentId: actor.agentId,
+            runId: actor.runId,
+            agentApiKeyId: actor.agentApiKeyId,
+            action: "issue.document_annotation_thread_resolved",
+            entityType: "issue",
+            entityId: issue.id,
+            details: {
+              key: doc.key,
+              documentKey: doc.key,
+              documentId: doc.id,
+              threadId,
+              status: "resolved",
+              suggestionOutcome: "accepted",
+              revisionNumber: doc.latestRevisionNumber,
+            },
+          })),
+        );
+      }
 
       for (const remap of remappedAnnotations) {
         await logActivity(db, {
@@ -13462,7 +13560,9 @@ export function issueRoutes(
         documentChanged: true,
       });
 
-      res.status(result.created ? 201 : 200).json(doc);
+      res.status(result.created ? 201 : 200).json(
+        "hasMergedEdits" in result && result.hasMergedEdits ? { ...doc, notice: MERGED_EDITS_NOTICE } : doc,
+      );
     },
   );
 
@@ -19753,6 +19853,7 @@ export function issueRoutes(
           ).expirePendingInteractionsForTerminalIssue(issue, {
             agentId: actor.agentId,
             userId: actor.actorType === "user" ? actor.actorId : null,
+            authorizationActor: req.actor,
           });
           await logExpiredRequestConfirmations({
             issue,
@@ -20218,6 +20319,7 @@ export function issueRoutes(
       executionPolicy?: unknown;
       description?: string | null;
       conversationAgentId?: string | null;
+      conversationBoundaryCommentId?: string | null;
     },
     req?: Request,
   ) {
@@ -20248,6 +20350,7 @@ export function issueRoutes(
           comments,
           latestCommentId: window.latestCommentId,
           oldestCommentId: window.oldestCommentId,
+          conversationBoundaryCommentId: issue.conversationBoundaryCommentId,
           hasMore: window.hasMore,
         }
       : {
@@ -20297,6 +20400,7 @@ export function issueRoutes(
     const [comments, swarmMarkers] = await Promise.all([
       svc.listComments(issue.id, {
         companyId: issue.companyId,
+        ...(req.query.view === "session_starts" ? { sessionStartsOnly: true } : {}),
         afterCommentId,
         order,
         limit,
@@ -21060,7 +21164,12 @@ export function issueRoutes(
         interaction.payload && typeof interaction.payload === "object"
           ? (
               interaction.payload as {
-                secretProposal?: { proposalId?: unknown; configPath?: unknown };
+                secretProposal?: {
+                  proposalId?: unknown;
+                  proposalKind?: unknown;
+                  sourceSecretLabel?: unknown;
+                  configPath?: unknown;
+                };
               }
             ).secretProposal
           : null;
@@ -21134,7 +21243,7 @@ export function issueRoutes(
             );
             if (
               !proposal ||
-              proposal.kind !== "binding" ||
+              (proposal.kind !== "binding" && proposal.kind !== "secret") ||
               proposal.originIssueId !== issue.id ||
               proposal.interactionId !== interaction.id
             ) {
@@ -21172,14 +21281,17 @@ export function issueRoutes(
             recordedResult.secretProposal,
           );
           if (recordedSecretProposal.status !== "executed") {
-            const configPath =
-              typeof secretProposal.configPath === "string"
-                ? secretProposal.configPath
-                : "unknown";
+            const isSecretProposalKind = secretProposal.proposalKind === "secret";
+            const subjectLine = isSecretProposalKind
+              ? `- Secret: \`${typeof secretProposal.sourceSecretLabel === "string" ? secretProposal.sourceSecretLabel : "unknown"}\``
+              : `- Config path: \`${typeof secretProposal.configPath === "string" ? secretProposal.configPath : "unknown"}\``;
+            const failureBody = isSecretProposalKind
+              ? `Secret proposal execution failed\n\n${subjectLine}\n- Error code: \`${errorCode}\`\n- Secret saved: **no**`
+              : `Secret binding execution failed\n\n${subjectLine}\n- Error code: \`${errorCode}\`\n- Binding created: **no**`;
             try {
               await svc.addComment(
                 issue.id,
-                `Secret binding execution failed\n\n- Config path: \`${configPath}\`\n- Error code: \`${errorCode}\`\n- Binding created: **no**`,
+                failureBody,
                 { userId: resolvedByUserId },
               );
             } catch (commentError) {
@@ -21392,6 +21504,7 @@ export function issueRoutes(
         interactionId,
         req.body,
         {
+          authorizationActor: req.actor,
           agentId: actor.agentId,
           runId: actor.runId,
           source: actor.actorSource,
@@ -21772,6 +21885,7 @@ export function issueRoutes(
         interactionId,
         body: req.body,
         actor: getActorInfo(req),
+        authorizationActor: req.actor,
       });
       res.json(interaction);
     },
@@ -21835,11 +21949,17 @@ export function issueRoutes(
       );
       const interaction = await issueThreadInteractionService(
         db,
-      ).skipInteraction(issue, interactionId, req.body, {
-        agentId: actor.agentId,
-        runId: actor.runId,
-        userId: actor.actorType === "user" ? actor.actorId : null,
-      });
+      ).skipInteraction(
+        issue,
+        interactionId,
+        req.body,
+        {
+          authorizationActor: req.actor,
+          agentId: actor.agentId,
+          runId: actor.runId,
+          userId: actor.actorType === "user" ? actor.actorId : null,
+        },
+      );
 
       await logActivity(db, {
         companyId: issue.companyId,
@@ -22360,7 +22480,10 @@ export function issueRoutes(
       },
       withdrawInteractions: async (tx, interactionIds) => {
         const expired = await issueThreadInteractionService(tx as unknown as Db)
-          .expirePendingInteractionsForUndoneMessage(issue, interactionIds, { userId: actor.actorId });
+          .expirePendingInteractionsForUndoneMessage(issue, interactionIds, {
+            userId: actor.actorId,
+            authorizationActor: req.actor,
+          });
         return expired.map((interaction) => interaction.id);
       },
       recordUndo: async (tx, result) => {
@@ -22795,6 +22918,7 @@ export function issueRoutes(
         !isConversationReset(req.body.body) &&
         (req.body.attachmentIds?.length ?? 0) === 0 &&
         !req.body.replyToCommentId &&
+        !req.body.pageContext?.documentCommentId &&
         (req.body.schemaBlocks?.length ?? 0) === 0 &&
         scanSchemaFences(String(req.body.body ?? "")).length === 0;
 
@@ -22988,7 +23112,7 @@ export function issueRoutes(
           return;
         }
         const hasChatAttachments = (req.body.attachmentIds?.length ?? 0) > 0;
-        const hasChatReplyTarget = Boolean(req.body.replyToCommentId);
+        const hasChatReplyTarget = Boolean(req.body.replyToCommentId || req.body.pageContext?.documentCommentId);
         const actor = getActorInfo(req);
         const userId = req.actor.userId;
 
@@ -24932,6 +25056,7 @@ export function issueRoutes(
           ).expirePendingInteractionsForTerminalIssue(currentIssue, {
             agentId: actor.agentId,
             userId: actor.actorType === "user" ? actor.actorId : null,
+            authorizationActor: req.actor,
           });
           await logExpiredRequestConfirmations({
             issue: currentIssue,

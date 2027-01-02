@@ -17,7 +17,7 @@ import { AgentChatReadProvider } from "@/hooks/useAgentChatRead";
 import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceEnabled";
 import { useAccountBoundMutation } from "@/hooks/useAccountBoundMutation";
 import { bindAccount } from "@/lib/account-scope";
-import { mergeWindowComments, useIssueHistoryWindow } from "../hooks/useIssueHistoryWindow";
+import { mergeWindowComments, useIssueHistoryWindow, useWindowSessionBoundary } from "../hooks/useIssueHistoryWindow";
 import type {
   AcceptRoutineTemplateOfferInput,
   DeclineRoutineTemplateOfferInput,
@@ -31,7 +31,9 @@ import { liveRunRefetchInterval } from "../lib/live-runs-cache";
 import { useTaskRetry } from "../hooks/useTaskRetry";
 import {
   readIssueRunStateFromCache,
+  refreshIssueAfterStop,
   resolveInterruptibleIssueRun,
+  scheduledRetryStopTarget,
   useStopStartingRun,
 } from "../hooks/useStopStartingRun";
 import { grokBotApi } from "@/api/grokBot";
@@ -148,6 +150,7 @@ import {
   sameIds,
   startIssueChatBootstrap,
 } from "../lib/issue-chat-bootstrap";
+import { issueLiveRunsQueryOptions } from "../lib/issue-live-runs-query";
 import { hasFreshIssueChatFirstFrame, ISSUE_CHAT_BOOTSTRAP_FRESH_MS } from "../lib/issueChatBootstrapCache";
 import { isRestoredSavedRead, recordTaskOpen } from "../lib/persisted-query-cache";
 import {
@@ -342,7 +345,7 @@ import {
   TaskTreeControlDialog,
   TaskTreeControlMenuItems,
 } from "../components/TaskTreeControls";
-import { waitForStoppedRuns } from "../lib/wait-for-stopped-runs";
+import { StopVerificationError, waitForStoppedRuns } from "../lib/wait-for-stopped-runs";
 import { useIssueExternalObjects } from "../hooks/useIssueExternalObjects";
 import { IssueGalleryContext } from "../context/IssueGalleryContext";
 import { useIssuePlanDocument } from "../hooks/useIssuePlanDocument";
@@ -419,6 +422,7 @@ import {
   buildIssueThreadInteractionSummary,
 } from "../lib/issue-thread-interactions";
 import { chatSidebarDocumentHash, resolveIssueDocumentDeepLink, sameIssueDocumentHash } from "../lib/issue-document-deep-link";
+import { readChatPanelTabFromSearch } from "../lib/chat-tab-url";
 import {
   buildIssueSiblingNavigation,
   shouldRenderRichSubIssuesSection,
@@ -1183,6 +1187,7 @@ type IssueDetailChatTabProps = {
   companyId: string;
   projectId: string | null;
   issueStatus: Issue["status"];
+  issueUpdatedAt?: Date | string;
   issueReviewPolicy?: Issue["reviewPolicy"];
   /** Marks cross-issue agent comments in the thread (the open cross-task write design (attribution)). */
   issueAssigneeAgentId: Issue["assigneeAgentId"];
@@ -1381,6 +1386,7 @@ const IssueDetailChatTab = memo(function IssueDetailChatTab({
   projectId,
   issueWorkMode,
   issueStatus,
+  issueUpdatedAt,
   issueReviewPolicy,
   issueAssigneeAgentId,
   executionRunId,
@@ -1545,21 +1551,11 @@ const IssueDetailChatTab = memo(function IssueDetailChatTab({
     isError: liveRunsError,
     refetch: refetchLiveRuns,
   } = useQuery({
-    queryKey: queryKeys.issues.liveRuns(issueQueryRef),
-    queryFn: ({ signal }) =>
-      readFromIssueChatBootstrap(
-        queryClient,
-        queryKeys.issues.liveRuns(issueQueryRef),
-        issueQueryRef,
-        (item) => item.liveRuns,
-        (readOptions) => heartbeatsApi.liveRunsForIssue(issueQueryRef, readOptions),
-        { signal },
-      ),
+    ...issueLiveRunsQueryOptions(queryClient, issueQueryRef),
     enabled: !!issueId,
-    staleTime: ISSUE_CHAT_BOOTSTRAP_FRESH_MS,
     refetchInterval: (query) => liveRunRefetchInterval(hasLiveConnection, query.state, 1000),
     placeholderData:
-      keepPreviousDataForSameQueryTail<LiveRunForIssue[]>(issueQueryRef),
+      keepPreviousDataForSameQueryTail<LiveRunForIssue[], ReturnType<typeof queryKeys.issues.liveRuns>>(issueQueryRef),
   });
   const liveRunCount = liveRuns?.length ?? 0;
   const activeRunQueryEnabled =
@@ -1810,13 +1806,16 @@ const IssueDetailChatTab = memo(function IssueDetailChatTab({
     () => resolveInterruptibleIssueRun(resolvedActiveRun?.id === welcomeRunId ? null : resolvedActiveRun, threadLiveRuns),
     [resolvedActiveRun, threadLiveRuns, welcomeRunId],
   );
+  const scheduledStop = !interruptibleIssueRun && onStopResponse && executionRunId !== welcomeRunId
+    ? scheduledRetryStopTarget(executionRunId, issueAssigneeAgentId, scheduledRetry, knownRecentRuns, alternateHistory)
+    : null;
+  const retryAgent = scheduledStop ? agentMap.get(scheduledStop.agentId) : null;
   const currentRunAgent = interruptibleIssueRun ? agentMap.get(interruptibleIssueRun.agentId) : null;
   const grokWork = currentRunAgent?.adapterType === "paperclip_runner" && currentRunAgent.adapterConfig.provider === "grok_bot";
   const stopGrokWork = useMutation({
     mutationFn: (run: { id: string; agentId: string }) => grokBotApi.stop(companyId, run.agentId, run.id),
     onSettled: (_data, _error, run) => Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.issues.detail(issueId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.issues.runs(issueId) }),
+      refreshIssueAfterStop(queryClient, [issueId, issueQueryRef]),
       queryClient.invalidateQueries({ queryKey: ["grok-binding", companyId, run.agentId] }),
     ]),
   });
@@ -2959,6 +2958,7 @@ const IssueDetailChatTab = memo(function IssueDetailChatTab({
             companyId={companyId}
             projectId={projectId}
             issueStatus={issueStatus}
+            issueUpdatedAt={issueUpdatedAt}
             issueAssigneeAgentId={issueAssigneeAgentId}
             agentMap={agentMap}
             currentUserId={currentUserId}
@@ -3027,7 +3027,12 @@ const IssueDetailChatTab = memo(function IssueDetailChatTab({
             onUndoDeclineRoutineTemplateOffer={onUndoDeclineRoutineTemplateOffer}
             issueWorkMode={issueWorkMode}
             onWorkModeChange={onWorkModeChange}
-            stopPending={grokWork ? stopGrokWork.isPending : Boolean(stoppingResponseRunId)}
+            stopPending={stopGrokWork.isPending || Boolean(stoppingResponseRunId)}
+            onStopScheduledRetry={scheduledStop && retryAgent && onStopResponse
+              ? retryAgent.adapterType === "paperclip_runner" && retryAgent.adapterConfig.provider === "grok_bot"
+                ? () => stopGrokWork.mutateAsync(scheduledStop).then(() => undefined)
+                : () => onStopResponse(scheduledStop.id)
+              : undefined}
             onCancelRun={
               grokWork && interruptibleIssueRun
                 ? () => stopGrokWork.mutateAsync(interruptibleIssueRun).then(() => undefined)
@@ -3493,12 +3498,14 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
     ? activeHash.slice("#comment-".length)
     : null;
   const linkedCommentId = commentAnchor && isUuidLike(commentAnchor) ? commentAnchor.trim() : null;
-  const windowComments = useMemo(
+  const loadedComments = useMemo(
     () => mergeWindowComments(recentComments.data?.comments ?? [], paginatedConversation
       ? earlierChatComments.data?.pages.flatMap(page => page.comments) ?? []
       : flattenIssueCommentPages(commentPages?.pages), acknowledgedComments),
     [paginatedConversation, earlierChatComments.data?.pages, commentPages?.pages, recentComments.data?.comments, acknowledgedComments],
   );
+  const { comments: windowComments, error: boundaryError, refetch: retryBoundary } = useWindowSessionBoundary(loadedComments,
+    paginatedConversation && recentComments.data?.hasMore ? recentComments.data.conversationBoundaryCommentId : null);
   const linkedComment = useQuery({
     queryKey: [...queryKeys.issues.comments(issueId!), "linked", linkedCommentId],
     queryFn: ({ signal }) => issuesApi.getComment(issue!.id, linkedCommentId!, { signal }),
@@ -3612,25 +3619,13 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
     recordIssueDetailReadiness({ issue: !!loadedIssue, comments: !commentsLoading, interactions: !interactionsLoading, attachments: !attachmentsLoading, "work-products": !workProductsLoading });
   }, [isEmbeddedPanel, issueId, loadedIssue, commentsLoading, interactionsLoading, attachmentsLoading, workProductsLoading]);
 
-  const { data: liveRunSummary = EMPTY_LIVE_RUN_SUMMARY } = useQuery<LiveRunForIssue[], Error, LiveRunSummary>(
+  const { data: liveRunSummary = EMPTY_LIVE_RUN_SUMMARY } = useQuery(
     {
-      queryKey: queryKeys.issues.liveRuns(issueId!),
-      // Shares the chat's read: whichever observer mounts first must not send
-      // its own request while the page's bootstrap is loading.
-      queryFn: ({ signal }) =>
-        readFromIssueChatBootstrap(
-          queryClient,
-          queryKeys.issues.liveRuns(issueId!),
-          issueId!,
-          (item) => item.liveRuns,
-          (readOptions) => heartbeatsApi.liveRunsForIssue(issueId!, readOptions),
-          { signal },
-        ),
+      ...issueLiveRunsQueryOptions(queryClient, issueId!),
       enabled: !!issueId,
-      staleTime: ISSUE_CHAT_BOOTSTRAP_FRESH_MS,
       refetchInterval: (query) => liveRunRefetchInterval(hasLiveConnection, query.state, 3000),
       select: summarizeLiveRuns,
-      placeholderData: keepPreviousDataForSameQueryTail<LiveRunForIssue[]>(
+      placeholderData: keepPreviousDataForSameQueryTail<LiveRunForIssue[], ReturnType<typeof queryKeys.issues.liveRuns>>(
         issueId ?? "pending",
       ),
     },
@@ -4142,6 +4137,31 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
     }
     setPanelVisible(true);
   }, [issue?.id, setPanelVisible, suppressPanelUntilPlan, takePage]);
+  const chatTabUrlSyncEnabled = Boolean(conversation) && !isEmbeddedPanel && !behindPage;
+  const chatTabDeepLink = useMemo(
+    () => (chatTabUrlSyncEnabled ? readChatPanelTabFromSearch(location.search) : null),
+    [chatTabUrlSyncEnabled, location.search],
+  );
+  const handledChatTabSearchRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!chatTabUrlSyncEnabled || !chatTabDeepLink) {
+      handledChatTabSearchRef.current = null;
+      return;
+    }
+    const key = `${issue?.id ?? conversation?.agent.id ?? ""}:${location.search}`;
+    if (handledChatTabSearchRef.current === key) return;
+    handledChatTabSearchRef.current = key;
+    if (isMobile) setMobilePropsOpen(true);
+    else openTaskSidePanel();
+  }, [
+    chatTabUrlSyncEnabled,
+    chatTabDeepLink,
+    issue?.id,
+    conversation?.agent.id,
+    location.search,
+    isMobile,
+    openTaskSidePanel,
+  ]);
   const handleAttachmentOpened = useCallback(() => setOpenAttachment(null), []);
   const handleRecordOpened = useCallback(() => setOpenRecord(null), []);
   const handleOpenRecordInPanel = useCallback((id: string, title?: string) => {
@@ -4424,8 +4444,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
       mergeIssueComments(comments ?? [], optimisticComments)
       .filter(comment => !(comment.authorType === "system" && comment.metadata?.recoveryResponsibility === "system"))
       .map((comment) => {
-        if ("clientId" in comment && comment.clientId)
-          commentRenderKeys.current.set(comment.id, comment.clientId);
+        if ("clientId" in comment && comment.clientId) return comment;
         const clientId = commentRenderKeys.current.get(comment.id);
         return clientId ? { ...comment, clientId } : comment;
       }),
@@ -5028,16 +5047,21 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
   });
   const stopResponse = useMutation({
     mutationFn: async (runId: string) => {
-      const stoppedRun = await heartbeatsApi.cancel(runId);
+      const stoppedRun = await heartbeatsApi.cancel(runId).catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 409) {
+          const body = error.body as { code?: string; details?: { runId?: string; retryRunId?: unknown } } | null;
+          const retryId = body?.details?.retryRunId;
+          if (body?.code === "chat_retry_stop_target_changed" && body.details?.runId === runId &&
+            typeof retryId === "string" && retryId !== runId) {
+            throw new StopVerificationError(error.message, [retryId]);
+          }
+        }
+        throw error;
+      });
       await waitForStoppedRuns([runId], { initialRuns: [stoppedRun] });
     },
     onSettled: async (_result, error, runId) => {
-      await Promise.all(issueCacheRefs.flatMap((ref) => [
-        queryClient.invalidateQueries({ queryKey: queryKeys.issues.detail(ref) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.issues.runs(ref) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.issues.liveRuns(ref) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.issues.activeRun(ref) }),
-      ]));
+      await refreshIssueAfterStop(queryClient, issueCacheRefs);
       if (error) return;
       // A lagging live read must not retarget Stop or restore pickup after a confirmed stop.
       for (const ref of issueCacheRefs) {
@@ -5263,7 +5287,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
 
   const addComment = useAccountBoundMutation({
     mutationFn: async ({ body, reopen, interrupt, attachmentIds, clientRequestId, runSettings, nativeCommand, replyToCommentId }: {
-      body: string; reopen?: boolean; interrupt?: boolean; attachmentIds?: string[]; clientRequestId?: string; runSettings?: ComposerRunSettings; nativeCommand?: "swarm"; replyToCommentId?: string;
+      body: string; reopen?: boolean; interrupt?: boolean; attachmentIds?: string[]; clientRequestId: string; runSettings?: ComposerRunSettings; nativeCommand?: "swarm"; replyToCommentId?: string;
     }, { assertCurrentAccount }) => {
       if (issue?.conversationAgentId) clearLegacyChatMessageRequests(`${issue.companyId}:${currentUserId}:${issue.conversationAgentId}`);
       const writableIssueId = await resolveWritableIssueId();
@@ -5292,13 +5316,13 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
         reopen,
         interrupt,
         attachmentIds,
-        clientRequestId ?? createUuid(),
+        clientRequestId,
         nativeCommand,
         conversation?.pageContext ?? null,
         replyToCommentId,
       );
     },
-    onMutate: async ({ body, reopen, interrupt, replyToCommentId }) => {
+    onMutate: async ({ body, reopen, interrupt, clientRequestId, replyToCommentId }) => {
       // Start cache cancellation immediately but do not put it in front of the
       // optimistic echo. The new-runner startup placeholder must paint in the
       // same frame as send, even when an in-flight comments query is slow to
@@ -5322,6 +5346,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
             companyId: issue.companyId,
             issueId: issue.id,
             body,
+            clientRequestId,
             authorUserId: currentUserId,
             clientStatus: queuedComment ? "queued" : "pending",
             queueTargetRunId: queuedComment?.id ?? null,
@@ -5826,7 +5851,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
       interrupt?: boolean;
       reassignment?: CommentReassignment;
       attachmentIds?: string[];
-      clientRequestId?: string;
+      clientRequestId: string;
       runSettings?: ComposerRunSettings;
       replyToCommentId?: string;
     }, { assertCurrentAccount }) => {
@@ -5857,7 +5882,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
         ...(interrupt ? { interrupt } : {}),
       });
     },
-    onMutate: async ({ body, reopen, reassignment, interrupt, replyToCommentId }) => {
+    onMutate: async ({ body, reopen, reassignment, interrupt, clientRequestId, replyToCommentId }) => {
       // Cache cancellation can wait on an active request for several seconds.
       // Start it now, but paint the optimistic echo before awaiting it so a
       // reassignment never clears the composer into an empty thread.
@@ -5880,6 +5905,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
             companyId: issue.companyId,
             issueId: issue.id,
             body,
+            clientRequestId,
             authorUserId: currentUserId,
             clientStatus: queuedComment ? "queued" : "pending",
             queueTargetRunId: queuedComment?.id ?? null,
@@ -6595,12 +6621,14 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
   }), [feedbackVotes, feedbackDataSharingPreference, mentionOptions, externalObjectsState.isEnabled,
     externalObjectsState.markdownReferences, uploadAttachment.mutateAsync, feedbackVoteMutation.mutateAsync, agentMap, userProfileMap]);
 
-  const [desktopPanelActivated, setDesktopPanelActivated] = useState(panelVisible);
+  const [desktopPanelActivated, setDesktopPanelActivated] = useState(
+    () => panelVisible || Boolean(chatTabDeepLink),
+  );
   useEffect(() => {
-    if (panelVisible && !desktopPanelActivated) {
+    if ((panelVisible || chatTabDeepLink) && !desktopPanelActivated) {
       setDesktopPanelActivated(true);
     }
-  }, [panelVisible, desktopPanelActivated]);
+  }, [panelVisible, chatTabDeepLink, desktopPanelActivated]);
 
   const { data: embeddedPlanDocument } = useIssuePlanDocument(isEmbeddedPanel ? panelIssue?.id : null);
   const onSubPanelContextChange = embeddedPanel?.onSubPanelContextChange;
@@ -6787,6 +6815,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
           key={panelIssue.id}
           {...sharedProps}
           showDocumentSourceTask={persistedAgentChat}
+          syncTabToUrl={chatTabUrlSyncEnabled}
           onArtifactVisibilityChange={persistedAgentChat ? setPanelShowsArtifact : undefined}
           accountScope={taskPanelAccountScope}
           fileTabsEnabled={fileViewerEnabled}
@@ -6835,6 +6864,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
     panelChildIssues,
     panelIssue,
     persistedAgentChat,
+    chatTabUrlSyncEnabled,
     setPanelShowsArtifact,
     suppressPanelUntilPlan,
     relationIssueLinkState,
@@ -7508,7 +7538,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
       reopen?: boolean,
       reassignment?: CommentReassignment,
       attachmentIds?: string[],
-      clientRequestId?: string,
+      clientRequestId = createUuid(),
       runSettings?: ComposerRunSettings,
       nativeCommand?: "swarm",
       replyToCommentId?: string,
@@ -8780,6 +8810,14 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
     </Suspense>
   );
 
+  const currentLiveRunIds = selectCurrentLiveRunIds({
+    liveRunIds: liveRunSummary.runIds,
+    activeRunIds: activeRunSummary.runIds,
+    hasActiveRun: resolvedHasActiveRun,
+    executionRunId: issue.executionRunId,
+  });
+  const supersededRetryStop = issue.interruption?.state === "resolved" && issue.interruption.retryStoppedBeforeStart
+    && currentLiveRunIds.some(id => id !== issue.interruption?.observedRunId);
   const taskChatThreadHeader = (
     <>
       {isMobile ? externallyConnectedBanner : null}
@@ -8841,12 +8879,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
             !isWorkspaceExportRecoverySuperseded(issue.activeRecoveryAction, {
               issueStatus: issue.status,
               hasLiveRuns,
-              liveRunIds: selectCurrentLiveRunIds({
-                liveRunIds: liveRunSummary.runIds,
-                activeRunIds: activeRunSummary.runIds,
-                hasActiveRun: resolvedHasActiveRun,
-                executionRunId: issue.executionRunId,
-              }),
+              liveRunIds: currentLiveRunIds,
               executionRunId: issue.executionRunId,
               retryOptimistic: taskRetry.optimistic,
             }) && (
@@ -8860,7 +8893,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
             </Suspense>
           )}
           <Suspense fallback={null}>
-            <LazyExecutionBlockerNotice className={shellSectionClass} presentation={issue.interruption} blockers={issue.blockedBy}
+            <LazyExecutionBlockerNotice className={shellSectionClass} presentation={supersededRetryStop ? null : issue.interruption} blockers={issue.blockedBy}
               issueId={issue.id} companyId={issue.companyId} agentName={agentMap.get(issue.assigneeAgentId ?? "")?.name}
               agentConfigHref={issue.assigneeAgentId && agentMap.get(issue.assigneeAgentId) ? agentDetailHref(agentRouteRef(agentMap.get(issue.assigneeAgentId)!), "runtime") : undefined}
               preconfiguredHome={agentMap.get(issue.assigneeAgentId ?? "")?.adapterConfig?.homeMode === "preconfigured"} projectName={issue.project?.name}
@@ -9059,6 +9092,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
                   companyId={issue.companyId}
                   projectId={issue.projectId ?? null}
                   issueStatus={issue.status}
+                  issueUpdatedAt={issue.updatedAt}
                   issueReviewPolicy={issue.reviewPolicy ?? null}
                   issueAssigneeAgentId={issue.assigneeAgentId}
                   assigneeAdapterOverrides={issue.assigneeAdapterOverrides}
@@ -9121,11 +9155,13 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
                   }
                   initialHistoryError={
                     (historyExpanded ? commentsError : recentComments.isError || linkedComment.isError) ||
+                    !!boundaryError ||
                     interactionsError ||
                     attachmentsError ||
                     workProductsError
                   }
                   onRetryInitialHistory={() => {
+                    if (boundaryError) void retryBoundary();
                     void (historyExpanded ? refetchComments() : recentComments.refetch());
                     if (linkedCommentId && !historyExpanded) void linkedComment.refetch();
                     void refetchInteractions();
@@ -9378,6 +9414,9 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
               side="bottom"
               showCloseButton={false}
               data-mobile={isMobile ? "true" : undefined}
+              onEscapeKeyDown={(event) => {
+                if (event.target instanceof Element && event.target.closest(".document-editor")) event.preventDefault();
+              }}
               onCloseAutoFocus={(event) => {
                 if (pendingFocusDecisionOnSheetCloseRef.current) {
                   pendingFocusDecisionOnSheetCloseRef.current = false;
@@ -9410,6 +9449,7 @@ export function TaskDetailSurface({ conversation, tasksTab, embeddedPanel }: {
                 key={`${issue.id}:mobile`}
                 issue={issue}
                 showDocumentSourceTask={persistedAgentChat}
+                syncTabToUrl={chatTabUrlSyncEnabled}
                 accountScope={taskPanelAccountScope}
                 childIssues={childIssues}
                 issueLinkState={
