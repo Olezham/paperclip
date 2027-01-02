@@ -50,14 +50,11 @@ export function applyWebsiteQualityReviewPolicy(input: {
   }
 
   return {
+    ...input.existingPolicy,
     mode: input.existingPolicy?.mode ?? "normal",
     commentRequired: true,
     stages,
     maxReviewRounds: input.existingPolicy?.maxReviewRounds ?? 2,
-    ...(input.existingPolicy?.requiredQualityReview
-      ? { requiredQualityReview: input.existingPolicy.requiredQualityReview }
-      : {}),
-    ...(input.existingPolicy?.monitor ? { monitor: input.existingPolicy.monitor } : {}),
   };
 }
 

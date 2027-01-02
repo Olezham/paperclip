@@ -76,7 +76,6 @@ function scoreReport(report: DelegationAgentRef, workText: string): { score: num
     score += 7;
     reason = `${report.name} owns review work`;
   }
-  if (score === 0 && report.role !== "ceo") score = 1;
   return { score, reason };
 }
 

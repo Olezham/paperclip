@@ -191,6 +191,7 @@ export function useTaskRunLiveUpdates(scope: {
   issueId: string | null | undefined;
   issueQueryRef: string;
   assigneeAgentId: string | null | undefined;
+  reconcileOnFirstConnect?: boolean;
 }): boolean {
   const connected = useHasCompanyLiveConnection(scope.companyId);
   const queryClient = useQueryClient();
@@ -264,7 +265,7 @@ export function useTaskRunLiveUpdates(scope: {
         if (hasCompanyLiveRunMismatch(state.dataUpdatedAt)) return false;
         return Date.now() - state.dataUpdatedAt < ISSUE_CHAT_BOOTSTRAP_FRESH_MS;
       };
-      if (reconnectedAfterDisconnect) {
+      if (reconnectedAfterDisconnect || (transitionedToConnected && scope.reconcileOnFirstConnect)) {
         refreshRuns();
       } else if (transitionedToConnected) {
         for (const queryKey of [queryKeys.issues.liveRuns(scope.issueQueryRef), queryKeys.issues.activeRun(scope.issueQueryRef)]) {
@@ -293,7 +294,7 @@ export function useTaskRunLiveUpdates(scope: {
       }
     }
     return () => { owner.active = false; };
-  }, [connected, queryClient, refreshRuns, scope.companyId, scope.issueId, scope.issueQueryRef, scope.assigneeAgentId]);
+  }, [connected, queryClient, refreshRuns, scope.companyId, scope.issueId, scope.issueQueryRef, scope.assigneeAgentId, scope.reconcileOnFirstConnect]);
   useCompanyLiveEvent((event) => {
     if (event.companyId !== scope.companyId || !scope.issueId ||
       (event.type !== "heartbeat.run.queued" && event.type !== "heartbeat.run.status")) return;
@@ -2129,6 +2130,8 @@ const ISSUE_DOCUMENT_ACTIVITY_ACTIONS = new Set([
   "issue.document_updated",
   "issue.document_restored",
   "issue.document_deleted",
+  "issue.document_locked",
+  "issue.document_unlocked",
 ]);
 const ISSUE_DOCUMENT_ANNOTATION_ACTIVITY_ACTIONS = new Set([
   "issue.document_annotation_thread_created",
@@ -2138,6 +2141,7 @@ const ISSUE_DOCUMENT_ANNOTATION_ACTIVITY_ACTIONS = new Set([
   "issue.document_annotation_thread_resolved",
   "issue.document_annotation_thread_reopened",
   "issue.document_annotation_remapped",
+  "issue.document_suggestion_updated",
 ]);
 const ROUTINE_DOCUMENT_ANNOTATION_ACTIVITY_ACTIONS = new Set([
   "routine.document_annotation_thread_created",
@@ -2834,6 +2838,18 @@ function invalidateActivityQueries(
     queryClient.invalidateQueries({ queryKey: queryKeys.aiConnections.all(companyId) });
   }
 
+  if (
+    entityType === "company_secret_proposal" ||
+    action?.startsWith("secret.proposal.") ||
+    (action?.startsWith("issue.thread_interaction_") &&
+      readString(details?.serverOwnedPayload) === "secretProposal")
+  ) {
+    queryClient.invalidateQueries({ queryKey: ["secret-proposals", companyId] });
+    if (action === "secret.proposal.approved") {
+      queryClient.invalidateQueries({ queryKey: queryKeys.secrets.list(companyId) });
+    }
+  }
+
   if (action?.startsWith("primary_agent.") || action?.startsWith("agent.") || action?.startsWith("resource_membership.")) {
     queryClient.invalidateQueries({ queryKey: ["primary-agent", companyId] });
   }
@@ -3150,6 +3166,21 @@ function invalidateActivityQueries(
       for (const ref of resolveIssueActivityQueryRefs(queryClient, companyId, sourceIssueId, details, options)) {
         queryClient.invalidateQueries({ queryKey: queryKeys.issues.activity(ref) });
       }
+    }
+    if (entityId && (action?.startsWith("record.document_annotation_") || action === "record.document_suggestion_updated")) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.records.documentAnnotations(entityId, "notes") });
+      return;
+    }
+    if (entityId && action === "record.document_updated") {
+      queryClient.invalidateQueries({ queryKey: queryKeys.records.all(companyId), refetchType: "none" });
+      for (const queryKey of [
+        queryKeys.records.detail(companyId, entityId),
+        ["records", companyId, "history", entityId],
+        ["records", companyId, "document-revisions", entityId],
+      ]) {
+        queryClient.invalidateQueries({ queryKey });
+      }
+      return;
     }
     queryClient.invalidateQueries({ queryKey: queryKeys.records.all(companyId) });
     return;
