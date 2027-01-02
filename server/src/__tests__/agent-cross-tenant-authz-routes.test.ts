@@ -104,6 +104,9 @@ const mockAgentInstructionsService = vi.hoisted(() => ({
 const mockCompanySkillService = vi.hoisted(() => ({
   listRuntimeSkillEntries: vi.fn(),
   resolveRequestedSkillKeys: vi.fn(),
+  resolveRequestedSkillEntries: vi.fn(),
+  installFromCatalog: vi.fn(),
+  getByKey: vi.fn(),
 }));
 
 const mockWorkspaceOperationService = vi.hoisted(() => ({}));

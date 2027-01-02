@@ -128,6 +128,7 @@ import {
   resetAgentSessionSchema,
   testAdapterEnvironmentSchema,
   qualifyAgentRunnerSchema,
+  resolveDefaultAgentSkillKeys,
   type AgentDesiredSkillEntry,
   type AgentSkillAssignmentMode,
   type AgentSkillSnapshot,
@@ -196,6 +197,11 @@ import {
 } from "../services/index.js";
 import { badRequest, conflict, forbidden, HttpError, notFound, unprocessable } from "../errors.js";
 import { ONBOARDING_FIRST_TASK_SKILL_KEY, PAPERCLIP_CORE_SKILL_KEYS } from "../services/company-skills.js";
+import {
+  adapterSupportsSkillAssignment,
+  ensureDefaultAgentSkillsInstalled,
+  unionDefaultSkillSelections,
+} from "../services/default-agent-skills.js";
 import { createRunSecretRedactionRegistry } from "../services/run-secret-redaction.js";
 import { agentBudgetPage, assertAuthenticated, assertBoard, assertCompanyAccess, COMPANY_BUDGETS_PAGE, assertInstanceAdmin, buildActorSecretContext, getAccessibleResource, getActorInfo, hasCompanyAccess } from "./authz.js";
 import { runAdapterLoginStartSpine } from "./adapter-login-route-spine.js";
@@ -3385,6 +3391,19 @@ function inlineAgentFileMimeType(filename: string): string | null {
     return Array.from(merged.values());
   }
 
+  async function withCompanyDefaultSkillSelections(
+    companyId: string,
+    adapterType: string,
+    requested: AgentDesiredSkillEntry[] | undefined,
+    companyDefaultSkillKeys: unknown,
+  ): Promise<AgentDesiredSkillEntry[] | undefined> {
+    if (!adapterSupportsSkillAssignment(adapterType)) return requested;
+    const defaultKeys = resolveDefaultAgentSkillKeys(companyDefaultSkillKeys);
+    if (defaultKeys.length === 0) return requested;
+    const installedKeys = await ensureDefaultAgentSkillsInstalled(companySkills, companyId, defaultKeys);
+    return unionDefaultSkillSelections(requested, installedKeys);
+  }
+
   function normalizeDesiredSkillSelections(
     requestedDesiredSkills: Array<string | AgentDesiredSkillEntry> | undefined,
   ): AgentDesiredSkillEntry[] | undefined {
@@ -5547,14 +5566,19 @@ function inlineAgentFileMimeType(filename: string): string | null {
       companyId,
       hireInput.adapterType,
       requestedAdapterConfig,
-      withDefaultRoleSkillSelections(
-        normalizeDesiredSkillSelections(Array.isArray(requestedDesiredSkills) ? requestedDesiredSkills : undefined),
-        defaultRoleSkillSelections(
-          hireInput.role,
-          hireInput.adapterType,
-          hireOnboardingFirstAgent === true && req.actor.type === "board",
-          requestedAdapterConfig,
+      await withCompanyDefaultSkillSelections(
+        companyId,
+        hireInput.adapterType,
+        withDefaultRoleSkillSelections(
+          normalizeDesiredSkillSelections(Array.isArray(requestedDesiredSkills) ? requestedDesiredSkills : undefined),
+          defaultRoleSkillSelections(
+            hireInput.role,
+            hireInput.adapterType,
+            hireOnboardingFirstAgent === true && req.actor.type === "board",
+            requestedAdapterConfig,
+          ),
         ),
+        company.defaultAgentSkillKeys,
       ),
       "add",
     );
@@ -5962,14 +5986,19 @@ function inlineAgentFileMimeType(filename: string): string | null {
       companyId,
       createInput.adapterType,
       requestedAdapterConfig,
-      withDefaultRoleSkillSelections(
-        normalizeDesiredSkillSelections(Array.isArray(requestedDesiredSkills) ? requestedDesiredSkills : undefined),
-        defaultRoleSkillSelections(
-          createInput.role,
-          createInput.adapterType,
-          createOnboardingFirstAgent === true && req.actor.type === "board",
-          requestedAdapterConfig,
+      await withCompanyDefaultSkillSelections(
+        companyId,
+        createInput.adapterType,
+        withDefaultRoleSkillSelections(
+          normalizeDesiredSkillSelections(Array.isArray(requestedDesiredSkills) ? requestedDesiredSkills : undefined),
+          defaultRoleSkillSelections(
+            createInput.role,
+            createInput.adapterType,
+            createOnboardingFirstAgent === true && req.actor.type === "board",
+            requestedAdapterConfig,
+          ),
         ),
+        company.defaultAgentSkillKeys,
       ),
       "add",
     );

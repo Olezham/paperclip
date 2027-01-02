@@ -50,6 +50,7 @@ export interface Company {
   maxAgents?: number;
   managerDelegationEnabled?: boolean;
   websiteQualityReviewEnabled?: boolean;
+  defaultAgentSkillKeys?: string[];
   interactionResolverGovernance: InteractionResolverGovernance;
   feedbackDataSharingEnabled: boolean;
   feedbackDataSharingConsentAt: Date | null;

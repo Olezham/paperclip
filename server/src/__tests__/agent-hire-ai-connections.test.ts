@@ -2,7 +2,7 @@ import { enableRunFailureReporting } from "./helpers/run-failure-reporting.js";
 import * as codexAdapter from "@paperclipai/adapter-codex-local/server";
 import { WORKSPACE_RESTORE_LOCK_TIMEOUT_CODE } from "@paperclipai/adapter-utils/workspace-restore-merge";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import express from "express";
@@ -18,6 +18,7 @@ import { aiConnectionService } from "../services/ai-connections.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { getServerAdapter, registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { prepareManagedAiRuntime } from "../services/ai-connection-runtime.js";
+import { removeTestHome } from "./remove-test-home.js";
 import { secretService } from "../services/secrets.js";
 import { aiConnectionRouterService } from "../services/ai-connection-router.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
@@ -56,7 +57,7 @@ afterAll(async () => {
   await db?.$client.end();
   await database?.cleanup();
   vi.unstubAllEnvs();
-  if (home) await rm(home, { recursive: true, force: true });
+  if (home) removeTestHome(home);
 });
 
 async function fixture(provider: "anthropic" | "openai", method: "api_key" | "subscription" = "api_key") {

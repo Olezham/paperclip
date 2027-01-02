@@ -6,6 +6,7 @@ import { catalogManifest, catalogSkills, resolveCatalogSkillRef } from "./index.
 
 const EXPECTED_BUNDLED_KEYS = [
   "paperclipai/bundled/docs/doc-maintenance",
+  "paperclipai/bundled/paperclip-operations/caveman",
   "paperclipai/bundled/paperclip-operations/issue-triage",
   "paperclipai/bundled/paperclip-operations/reflection-coach",
   "paperclipai/bundled/paperclip-operations/task-planning",
@@ -15,6 +16,7 @@ const EXPECTED_BUNDLED_KEYS = [
   "paperclipai/bundled/quality/qa-acceptance",
   "paperclipai/bundled/quality/website-review",
   "paperclipai/bundled/software-development/github-pr-workflow",
+  "paperclipai/bundled/software-development/ponytail",
 ];
 
 const EXPECTED_OPTIONAL_KEYS = [
@@ -175,5 +177,19 @@ describe("shipped skills catalog", () => {
     const remoteExecPattern = /\b(?:curl|wget)\b[\s\S]{0,160}\|\s*(?:sh|bash)|\b(?:bash|sh)\s+-c\b|\beval\b|\bpython\s+-c\b|\bnode\s+-e\b/i;
 
     expect(remoteExecPattern.test(rampSkill)).toBe(false);
+  });
+
+  it("scopes Caveman to internal communication and keeps Ponytail from dropping website quality", () => {
+    const caveman = readFileSync(new URL("../catalog/bundled/paperclip-operations/caveman/SKILL.md", import.meta.url), "utf8");
+    const ponytail = readFileSync(new URL("../catalog/bundled/software-development/ponytail/SKILL.md", import.meta.url), "utf8");
+
+    expect(caveman).toContain("internal");
+    expect(caveman).toContain("Website copy");
+    expect(caveman).toContain("client-website");
+    expect(caveman).toContain("95227c7c981aa64e97c2398cb3d704e2612fe4b7");
+    expect(ponytail).toContain("client-website");
+    expect(ponytail).toContain("website-review");
+    expect(ponytail).toContain("real imagery");
+    expect(ponytail).toContain("c01848810e995f356b91dfcf5d1d24fa8c5dda67");
   });
 });

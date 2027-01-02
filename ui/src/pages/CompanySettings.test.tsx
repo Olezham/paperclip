@@ -33,6 +33,7 @@ vi.mock("../api/companies", () => ({
     emergencyStop: (companyId: string, reason: string | null) => emergencyStopMock(companyId, reason),
     emergencyResume: (companyId: string) => emergencyResumeMock(companyId),
     update: vi.fn(),
+    applyDefaultAgentSkills: vi.fn(),
     archive: vi.fn(),
   },
 }));

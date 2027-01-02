@@ -5,6 +5,8 @@ import { AgentObservabilitySettingsSection } from "../components/observability/A
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  DEFAULT_AGENT_SKILL_OPTIONS,
+  resolveDefaultAgentSkillKeys,
   type AiBillingPolicy,
   type InteractionResolverGovernance,
   type IssueThreadInteractionKind,
@@ -130,6 +132,51 @@ export function CompanySettings() {
       queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
     },
   });
+
+  const defaultSkillKeys = resolveDefaultAgentSkillKeys(selectedCompany?.defaultAgentSkillKeys);
+  const extraDefaultSkillKeys = defaultSkillKeys.filter(
+    (key) => !DEFAULT_AGENT_SKILL_OPTIONS.some((option) => option.key === key),
+  );
+  const [extraSkillKeysDraft, setExtraSkillKeysDraft] = useState(extraDefaultSkillKeys.join(", "));
+  useEffect(() => {
+    setExtraSkillKeysDraft(extraDefaultSkillKeys.join(", "));
+  }, [selectedCompanyId, extraDefaultSkillKeys.join(", ")]);
+
+  const defaultSkillsMutation = useMutation({
+    mutationFn: (nextKeys: string[]) =>
+      companiesApi.update(selectedCompanyId!, { defaultAgentSkillKeys: nextKeys }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
+    },
+  });
+
+  const applyDefaultSkillsMutation = useMutation({
+    mutationFn: () => companiesApi.applyDefaultAgentSkills(selectedCompanyId!),
+    onSuccess: (result) => {
+      toastActions?.pushToast({
+        title: "Default skills applied",
+        body: `Updated ${result.updatedAgentIds.length} agent${result.updatedAgentIds.length === 1 ? "" : "s"}. Existing skills were kept.`,
+      });
+    },
+  });
+
+  function saveDefaultSkillKeys(nextKeys: string[]) {
+    defaultSkillsMutation.mutate(nextKeys);
+  }
+
+  function toggleDefaultSkill(skillKey: string, enabled: boolean) {
+    const extras = extraSkillKeysDraft
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const selected = new Set(defaultSkillKeys);
+    if (enabled) selected.add(skillKey);
+    else selected.delete(skillKey);
+    saveDefaultSkillKeys([
+      ...DEFAULT_AGENT_SKILL_OPTIONS.map((option) => option.key).filter((key) => selected.has(key)),
+      ...extras.filter((key) => !DEFAULT_AGENT_SKILL_OPTIONS.some((option) => option.key === key)),
+    ]);
+  }
 
   const aiBillingPolicyMutation = useMutation({
     mutationFn: (aiBillingPolicy: AiBillingPolicy) =>
@@ -502,6 +549,58 @@ export function CompanySettings() {
           onChange={(v) => websiteReviewMutation.mutate(v)}
           toggleTestId="company-settings-website-review-toggle"
         />
+        <div className="space-y-3" data-testid="company-settings-default-skills">
+          <div className="text-xs font-medium text-muted-foreground">Default skills for all agents</div>
+          <p className="text-xs text-muted-foreground">
+            New hires receive these skills. Clear both to turn the default off. Caveman stays on internal comments. Ponytail still keeps website quality.
+          </p>
+          {DEFAULT_AGENT_SKILL_OPTIONS.map((option) => (
+            <ToggleField
+              key={option.key}
+              label={option.label}
+              hint={option.hint}
+              checked={defaultSkillKeys.includes(option.key)}
+              onChange={(enabled) => toggleDefaultSkill(option.key, enabled)}
+              toggleTestId={`company-settings-default-skill-${option.label.toLowerCase()}`}
+            />
+          ))}
+          <Field
+            label="Additional default skill keys"
+            hint="Optional extra company or catalog skill keys, separated by commas."
+            htmlFor="company-settings-extra-default-skills"
+          >
+            <Input
+              id="company-settings-extra-default-skills"
+              value={extraSkillKeysDraft}
+              data-testid="company-settings-extra-default-skills"
+              onChange={(event) => setExtraSkillKeysDraft(event.currentTarget.value)}
+              onBlur={() => {
+                const extras = extraSkillKeysDraft
+                  .split(",")
+                  .map((value) => value.trim())
+                  .filter(Boolean);
+                saveDefaultSkillKeys([
+                  ...DEFAULT_AGENT_SKILL_OPTIONS.map((option) => option.key).filter((key) => defaultSkillKeys.includes(key)),
+                  ...extras.filter((key) => !DEFAULT_AGENT_SKILL_OPTIONS.some((option) => option.key === key)),
+                ]);
+              }}
+            />
+          </Field>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="company-settings-apply-default-skills"
+            disabled={applyDefaultSkillsMutation.isPending || defaultSkillKeys.length === 0}
+            onClick={() => applyDefaultSkillsMutation.mutate()}
+          >
+            Apply default skills to all agents
+          </Button>
+          {applyDefaultSkillsMutation.error ? (
+            <span className="text-xs text-destructive">
+              {describeError(applyDefaultSkillsMutation.error).body}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       {/* Decisions */}

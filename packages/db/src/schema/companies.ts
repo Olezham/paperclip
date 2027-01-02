@@ -36,6 +36,13 @@ export const companies = pgTable(
     maxAgents: integer("max_agents").notNull().default(8),
     managerDelegationEnabled: boolean("manager_delegation_enabled").notNull().default(true),
     websiteQualityReviewEnabled: boolean("website_quality_review_enabled").notNull().default(true),
+    defaultAgentSkillKeys: jsonb("default_agent_skill_keys")
+      .$type<string[]>()
+      .notNull()
+      .default([
+        "paperclipai/bundled/paperclip-operations/caveman",
+        "paperclipai/bundled/software-development/ponytail",
+      ]),
     interactionResolverGovernance: jsonb("interaction_resolver_governance")
       .$type<InteractionResolverGovernance>()
       .notNull()

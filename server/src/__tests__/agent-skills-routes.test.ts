@@ -64,6 +64,8 @@ const mockCompanySkillService = vi.hoisted(() => ({
   listRuntimeSkillEntries: vi.fn(),
   resolveRequestedSkillEntries: vi.fn(),
   resolveRequestedSkillKeys: vi.fn(),
+  installFromCatalog: vi.fn(),
+  getByKey: vi.fn(),
 }));
 
 const mockConnectorRuntime = vi.hoisted(() => ({
@@ -400,6 +402,13 @@ describe("agent skill routes", () => {
         unresolved: [],
       }),
     );
+    mockCompanySkillService.installFromCatalog.mockImplementation(
+      async (_companyId: string, input: { catalogSkillId: string }) => ({
+        action: "unchanged",
+        skill: { key: input.catalogSkillId },
+      }),
+    );
+    mockCompanySkillService.getByKey.mockResolvedValue(null);
     mockAdapter.listSkills.mockResolvedValue(skillSnapshot());
     mockAdapter.syncSkills.mockResolvedValue(skillSnapshot());
     mockAgentService.update.mockImplementation(async (_id: string, patch: Record<string, unknown>) => {
@@ -1242,7 +1251,11 @@ describe("agent skill routes", () => {
       expect.objectContaining({
         adapterConfig: expect.objectContaining({
           paperclipSkillSync: expect.objectContaining({
-            desiredSkills: ["paperclipai/paperclip/paperclip"],
+            desiredSkills: [
+              "paperclipai/paperclip/paperclip",
+              "paperclipai/bundled/paperclip-operations/caveman",
+              "paperclipai/bundled/software-development/ponytail",
+            ],
           }),
         }),
       }),
@@ -1535,8 +1548,12 @@ describe("agent skill routes", () => {
       .map((name) => ({ key: `paperclipai/paperclip/${name}`, versionId: `paperclipai/paperclip/${name}` === canonicalKey ? versionId : null }));
     const desiredSkills = input.adapterConfig.paperclipSkillSync.desiredSkills.map((entry: string | { key: string; versionId: string | null }) =>
       typeof entry === "string" ? { key: entry, versionId: null } : entry);
-    expect(desiredSkills).toEqual(expect.arrayContaining(expected));
-    expect(desiredSkills).toHaveLength(expected.length);
+    expect(desiredSkills).toEqual(expect.arrayContaining([
+      ...expected,
+      { key: "paperclipai/bundled/paperclip-operations/caveman", versionId: null },
+      { key: "paperclipai/bundled/software-development/ponytail", versionId: null },
+    ]));
+    expect(desiredSkills).toHaveLength(expected.length + 2);
   });
 
   it.each(["agents", "agent-hires"])("leaves ordinary general agents' defaults unchanged via %s", async (route) => {
@@ -1544,7 +1561,10 @@ describe("agent skill routes", () => {
       .post(`/api/companies/company-1/${route}`)
       .send({ name: "Biff", role: "general", adapterType: "codex_local" });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect(mockAgentService.create.mock.calls[0][1].adapterConfig.paperclipSkillSync).toBeUndefined();
+    expect(mockAgentService.create.mock.calls[0][1].adapterConfig.paperclipSkillSync.desiredSkills).toEqual([
+      "paperclipai/bundled/paperclip-operations/caveman",
+      "paperclipai/bundled/software-development/ponytail",
+    ]);
   });
 
   it.each(creationRunnerCases.flatMap((runnerCase) => ["agents", "agent-hires"].map((route) => ({ ...runnerCase, route }))))("assigns core skills without first-task to ordinary CEOs via $route using $runner on $platform", async ({ route, runner, platform, expectedType, adapterType }) => {
@@ -1562,8 +1582,12 @@ describe("agent skill routes", () => {
     const expected = ["paperclip", "paperclip-board", "paperclip-converting-plans-to-tasks", "paperclip-create-agent", "paperclip-proactive-automation", "para-memory-files"]
       .filter((name) => !native || name !== "paperclip")
       .map((name) => `paperclipai/paperclip/${name}`);
-    expect(desiredSkills).toEqual(expect.arrayContaining(expected));
-    expect(desiredSkills).toHaveLength(expected.length);
+    expect(desiredSkills).toEqual(expect.arrayContaining([
+      ...expected,
+      "paperclipai/bundled/paperclip-operations/caveman",
+      "paperclipai/bundled/software-development/ponytail",
+    ]));
+    expect(desiredSkills).toHaveLength(expected.length + 2);
     expect(desiredSkills).not.toContain("paperclipai/paperclip/first-task");
   });
 
@@ -1576,7 +1600,12 @@ describe("agent skill routes", () => {
       .send({ name: "Biff", role: "general", adapterType: "claude_local",
         runner: "legacy", onboardingFirstAgent: true });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect(mockAgentService.create.mock.calls[0][1].adapterConfig.paperclipSkillSync).toBeUndefined();
+    expect(mockAgentService.create.mock.calls[0][1].adapterConfig.paperclipSkillSync.desiredSkills).toEqual(
+      expect.arrayContaining([
+        "paperclipai/bundled/paperclip-operations/caveman",
+        "paperclipai/bundled/software-development/ponytail",
+      ]),
+    );
     await vi.waitFor(() => expect(mockAgentInstructionsService.materializeManagedBundle).toHaveBeenCalled());
     expect(mockAgentInstructionsService.materializeManagedBundle.mock.calls[0][1]["AGENTS.md"])
       .not.toContain("chief of staff");
@@ -1679,17 +1708,59 @@ describe("agent skill routes", () => {
     };
     const desired = createInput.adapterConfig.paperclipSkillSync.desiredSkills;
     // "paperclip" resolves to its canonical key and dedupes with the default.
-    expect(desired).toHaveLength(6);
+    expect(desired).toHaveLength(8);
     expect(desired).toContain("paperclipai/paperclip/paperclip");
+    expect(desired).toContain("paperclipai/bundled/paperclip-operations/caveman");
+    expect(desired).toContain("paperclipai/bundled/software-development/ponytail");
   });
 
-  it("does not add default skills to non-CEO hires", async () => {
+  it("adds company default skills to non-CEO hires", async () => {
     const res = await request(await createApp(createDb(true)))
       .post("/api/companies/company-1/agent-hires")
       .send({
         name: "QA Agent",
         role: "engineer",
         adapterType: "claude_local",
+        runner: "legacy",
+        adapterConfig: {},
+      });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const createInput = mockAgentService.create.mock.calls[0]?.[1] as {
+      adapterConfig: { paperclipSkillSync: { desiredSkills: string[] } };
+    };
+    expect(createInput.adapterConfig.paperclipSkillSync.desiredSkills).toEqual([
+      "paperclipai/bundled/paperclip-operations/caveman",
+      "paperclipai/bundled/software-development/ponytail",
+    ]);
+  });
+
+  it("does not add company default skills when the setting is empty", async () => {
+    const db = createDb(true);
+    db.select = vi.fn(() => ({
+      from: vi.fn(() => ({
+        innerJoin: vi.fn(() => {
+          const chain = {
+            innerJoin: vi.fn(() => chain),
+            where: vi.fn(async () => []),
+          };
+          return chain;
+        }),
+        where: vi.fn(async () => [
+          {
+            id: "company-1",
+            requireBoardApprovalForNewAgents: true,
+            defaultAgentSkillKeys: [],
+          },
+        ]),
+      })),
+    }));
+    const res = await request(await createApp(db))
+      .post("/api/companies/company-1/agent-hires")
+      .send({
+        name: "QA Agent",
+        role: "engineer",
+        adapterType: "codex_local",
         runner: "legacy",
         adapterConfig: {},
       });
@@ -1746,7 +1817,11 @@ describe("agent skill routes", () => {
         icon: "crown",
         adapterConfig: expect.objectContaining({
           paperclipSkillSync: expect.objectContaining({
-            desiredSkills: ["paperclipai/paperclip/paperclip"],
+            desiredSkills: [
+              "paperclipai/paperclip/paperclip",
+              "paperclipai/bundled/paperclip-operations/caveman",
+              "paperclipai/bundled/software-development/ponytail",
+            ],
           }),
         }),
       }),
@@ -1769,9 +1844,17 @@ describe("agent skill routes", () => {
       expect.objectContaining({
         payload: expect.objectContaining({
           icon: "crown",
-          desiredSkills: ["paperclipai/paperclip/paperclip"],
+          desiredSkills: [
+            "paperclipai/paperclip/paperclip",
+            "paperclipai/bundled/paperclip-operations/caveman",
+            "paperclipai/bundled/software-development/ponytail",
+          ],
           requestedConfigurationSnapshot: expect.objectContaining({
-            desiredSkills: ["paperclipai/paperclip/paperclip"],
+            desiredSkills: [
+              "paperclipai/paperclip/paperclip",
+              "paperclipai/bundled/paperclip-operations/caveman",
+              "paperclipai/bundled/software-development/ponytail",
+            ],
           }),
         }),
       }),

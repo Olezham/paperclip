@@ -113,6 +113,7 @@ export const companiesApi = {
         | "maxAgents"
         | "managerDelegationEnabled"
         | "websiteQualityReviewEnabled"
+        | "defaultAgentSkillKeys"
         | "interactionResolverGovernance"
         | "feedbackDataSharingEnabled"
         | "aiBillingPolicy"
@@ -122,6 +123,12 @@ export const companiesApi = {
   ) => api.patch<Company>(`/companies/${companyId}`, data),
   updateBranding: (companyId: string, data: UpdateCompanyBranding) =>
     api.patch<Company>(`/companies/${companyId}/branding`, data),
+  applyDefaultAgentSkills: (companyId: string) =>
+    api.post<{
+      skillKeys: string[];
+      updatedAgentIds: string[];
+      skippedAgentIds: string[];
+    }>(`/companies/${companyId}/default-agent-skills/apply`, {}),
   stopStatus: (companyId: string) =>
     api.get<CompanyStopStatus>(`/companies/${companyId}/stop-status`),
   emergencyStop: (companyId: string, reason?: string | null) =>

@@ -19,6 +19,7 @@ Since 14 December 2026, paid ChatGPT and Codex plans share one usage allowance. 
 6. Require a review checklist, and escalate to a person after 2 change-request rounds.
 7. Give the CEO one company goal. The CEO may create at most 3 self-assigned issues per heartbeat and 8 per day. Each issue needs a goal and a done criterion. Issues assigned to a report do not count toward that cap.
 8. Leave **Managers delegate execution work** on. For a website agency, follow [Set up an agency org](agency-org).
+9. Leave **Default skills for all agents** on so new Codex hires receive Caveman and Ponytail. For agents hired earlier, click **Apply default skills to all agents**.
 
 ## Codex CLI version
 
@@ -30,4 +31,4 @@ Paperclip does not give agents a Gmail send tool. Codex can still see ChatGPT ap
 
 ## Existing companies
 
-Companies created before this change keep their saved hire-approval setting. Turn on **Require approval for new hires** in company settings if it is off. The agent limit defaults to 8. Raise **Maximum agents** if the company already has more agents than that.
+Companies created before this change keep their saved hire-approval setting. Turn on **Require approval for new hires** in company settings if it is off. The agent limit defaults to 8. Raise **Maximum agents** if the company already has more agents than that. Existing agents do not receive Caveman and Ponytail until you click **Apply default skills to all agents**.

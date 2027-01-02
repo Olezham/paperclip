@@ -11,6 +11,7 @@ import {
   agents,
   companies,
   companyMemberships,
+  companySkills,
   companySecretBindings,
   companySecretProviderConfigs,
   companySecretVersions,
@@ -92,6 +93,7 @@ describeEmbeddedPostgres("hired agent provider credential inheritance", () => {
     await db.delete(companyMemberships);
     await db.delete(agents);
     await db.delete(environments);
+    await db.delete(companySkills);
     await db.delete(companies);
   });
 
