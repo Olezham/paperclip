@@ -111,6 +111,9 @@ const mockAgentInstructionsService = vi.hoisted(() => ({
 const mockCompanySkillService = vi.hoisted(() => ({
   listRuntimeSkillEntries: vi.fn(),
   resolveRequestedSkillKeys: vi.fn(),
+  resolveRequestedSkillEntries: vi.fn(),
+  installFromCatalog: vi.fn(),
+  getByKey: vi.fn(),
 }));
 const mockWorkspaceOperationService = vi.hoisted(() => ({}));
 const mockLogActivity = vi.hoisted(() => vi.fn());
@@ -258,6 +261,8 @@ function createDbStub(options: { requireBoardApprovalForNewAgents?: boolean } = 
               name: "Paperclip",
               issuePrefix: "PAP",
               requireBoardApprovalForNewAgents: options.requireBoardApprovalForNewAgents ?? false,
+              maxAgents: 8,
+              defaultAgentSkillKeys: [],
             }])),
           ),
         }),
@@ -358,6 +363,14 @@ describe("agent permission routes", () => {
     mockAgentInstructionsService.materializeManagedBundle.mockReset();
     mockCompanySkillService.listRuntimeSkillEntries.mockReset();
     mockCompanySkillService.resolveRequestedSkillKeys.mockReset();
+    mockCompanySkillService.resolveRequestedSkillEntries.mockReset().mockImplementation(
+      async (_companyId: string, requested: Array<{ key: string; versionId?: string | null }> | undefined) => ({
+        resolved: requested ?? [],
+        unresolved: [],
+      }),
+    );
+    mockCompanySkillService.installFromCatalog.mockReset().mockResolvedValue({ action: "unchanged" });
+    mockCompanySkillService.getByKey.mockReset().mockResolvedValue(null);
     mockLogActivity.mockReset();
     mockTrackAgentCreated.mockReset();
     mockGetTelemetryClient.mockReset();

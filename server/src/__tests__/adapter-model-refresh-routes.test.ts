@@ -21,6 +21,9 @@ const mockAccessService = vi.hoisted(() => ({
 const mockCompanySkillService = vi.hoisted(() => ({
   listRuntimeSkillEntries: vi.fn(),
   resolveRequestedSkillKeys: vi.fn(),
+  resolveRequestedSkillEntries: vi.fn(),
+  installFromCatalog: vi.fn(),
+  getByKey: vi.fn(),
 }));
 
 const mockSecretService = vi.hoisted(() => ({
@@ -164,6 +167,9 @@ describe("adapter model refresh route", () => {
     vi.clearAllMocks();
     mockCompanySkillService.listRuntimeSkillEntries.mockResolvedValue([]);
     mockCompanySkillService.resolveRequestedSkillKeys.mockResolvedValue([]);
+    mockCompanySkillService.resolveRequestedSkillEntries.mockResolvedValue({ resolved: [], unresolved: [] });
+    mockCompanySkillService.installFromCatalog.mockResolvedValue({ action: "unchanged" });
+    mockCompanySkillService.getByKey.mockResolvedValue(null);
     mockAccessService.canUser.mockResolvedValue(true);
     mockAccessService.hasPermission.mockResolvedValue(true);
     mockAccessService.ensureMembership.mockResolvedValue(undefined);

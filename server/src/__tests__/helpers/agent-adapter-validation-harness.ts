@@ -41,6 +41,8 @@ export async function createAgentValidationApp(actorOverride: Record<string, unk
           {
             id: "company-1",
             requireBoardApprovalForNewAgents: false,
+            maxAgents: 8,
+            defaultAgentSkillKeys: [],
           },
         ]),
       })),
@@ -106,6 +108,9 @@ export interface AgentValidationMockSet {
   mockCompanySkillService: {
     listRuntimeSkillEntries: AnyMock;
     resolveRequestedSkillKeys: AnyMock;
+    resolveRequestedSkillEntries: AnyMock;
+    installFromCatalog: AnyMock;
+    getByKey: AnyMock;
   };
   mockSecretService: {
     normalizeAdapterConfigForPersistence: AnyMock;
@@ -152,6 +157,9 @@ export async function resetAgentValidationMocks(mocks: AgentValidationMockSet) {
   mockAdapterPluginStore.getDisabledAdapterTypes.mockReturnValue([]);
   mockCompanySkillService.listRuntimeSkillEntries.mockResolvedValue([]);
   mockCompanySkillService.resolveRequestedSkillKeys.mockResolvedValue([]);
+  mockCompanySkillService.resolveRequestedSkillEntries.mockResolvedValue({ resolved: [], unresolved: [] });
+  mockCompanySkillService.installFromCatalog.mockResolvedValue({ action: "unchanged" });
+  mockCompanySkillService.getByKey.mockResolvedValue(null);
   mockAccessService.canUser.mockResolvedValue(true);
   mockAccessService.decide.mockResolvedValue({
     allowed: true,

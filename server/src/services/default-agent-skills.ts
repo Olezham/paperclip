@@ -11,7 +11,7 @@ import {
 } from "@paperclipai/adapter-utils/server-utils";
 import { findActiveServerAdapter } from "../adapters/index.js";
 import { resolveCatalogSkillReference } from "./skills-catalog.js";
-import { unprocessable } from "../errors.js";
+import { HttpError, unprocessable } from "../errors.js";
 
 type CompanySkillInstaller = {
   installFromCatalog: (
@@ -47,7 +47,18 @@ export async function ensureDefaultAgentSkillsInstalled(
       throw unprocessable(`Default skill reference "${key}" is ambiguous.`);
     }
     if (catalog.skill) {
-      await companySkills.installFromCatalog(companyId, { catalogSkillId: catalog.skill.id });
+      const existing = await companySkills.getByKey(companyId, catalog.skill.key);
+      if (!existing) {
+        try {
+          await companySkills.installFromCatalog(companyId, { catalogSkillId: catalog.skill.id });
+        } catch (error) {
+          // Concurrent hires can both miss the skill and race the catalog install.
+          // The loser sees a slug conflict after the winner commits; reuse that row.
+          if (!(error instanceof HttpError) || error.status !== 409) throw error;
+          const raced = await companySkills.getByKey(companyId, catalog.skill.key);
+          if (!raced) throw error;
+        }
+      }
       installed.push(catalog.skill.key);
       continue;
     }
