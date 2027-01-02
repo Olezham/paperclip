@@ -444,6 +444,21 @@ export {
   type HumanizableConnection,
 } from "./humanize-connection.js";
 export {
+  classifyToolActionRiskTier,
+  defaultImpactSummary,
+  extractToolActionApprovalMetadata,
+  hasRichToolActionInspectorContent,
+  humanizeToolActionName,
+  isToolGatewayApprovalPayload,
+  looksLikeRawToolSlug,
+  parseToolSlug,
+  type ToolActionApprovalContentPreview,
+  type ToolActionApprovalDiffField,
+  type ToolActionApprovalMetadata,
+  type ToolActionApprovalParameter,
+  type ToolActionApprovalRiskTier,
+} from "./tool-action-approval.js";
+export {
   MCP_CONFIG_HELP_INSTRUCTIONS,
   MCP_CONFIG_HELP_PROMPT,
 } from "./mcp-config-help-prompt.js";
@@ -560,7 +575,9 @@ export {
   SYSTEM_ISSUE_DOCUMENT_KEYS,
   isSystemIssueDocumentKey,
   ISSUE_REFERENCE_SOURCE_KINDS,
+  DOCUMENT_ANNOTATION_THREAD_KINDS,
   DOCUMENT_ANNOTATION_THREAD_STATUSES,
+  DOCUMENT_SUGGESTION_OUTCOMES,
   DOCUMENT_ANNOTATION_COMMENT_REACTIONS,
   DOCUMENT_ANNOTATION_ANCHOR_STATES,
   DOCUMENT_ANNOTATION_ANCHOR_CONFIDENCES,
@@ -790,7 +807,9 @@ export {
   type IssueTreeHoldStatus,
   type SystemIssueDocumentKey,
   type IssueReferenceSourceKind,
+  type DocumentAnnotationThreadKind,
   type DocumentAnnotationThreadStatus,
+  type DocumentSuggestionOutcome,
   type DocumentAnnotationCommentReactionName,
   type DocumentAnnotationAnchorState,
   type DocumentAnnotationAnchorConfidence,
@@ -1240,10 +1259,14 @@ export type {
   CreateDocumentAnnotationThreadRequest,
   DocumentAnnotationAnchorRemapSnapshot,
   DocumentAnnotationAnchorSelector,
+  DocumentSuggestionPatch,
+  AcceptedDocumentSuggestion,
+  DocumentSuggestionPatchInput,
   DocumentAnnotationAnchorSnapshot,
   DocumentAnnotationComment,
   DocumentAnnotationCommentReactionActor,
   DocumentAnnotationCommentReactionSummary,
+  DocumentQuestion,
   DocumentAnnotationTextPositionSelector,
   DocumentAnnotationTextQuoteSelector,
   DocumentAnnotationThread,
@@ -1662,6 +1685,7 @@ export type {
   SecretProposalKind,
   SecretProposalStatus,
   SecretProposalAgentRef,
+  SecretProposalUserRef,
   SecretProposalIssueRef,
   SecretProposalView,
   ApproveSecretProposalInput,
@@ -1737,8 +1761,12 @@ export type {
   ToolAppAttentionReason,
   ToolAppsAttentionResponse,
   ToolConnectionReviewCounts,
+  ToolActionRequestAgentSummary,
+  ToolActionRequestUserSummary,
+  ToolActionRequestTaskSummary,
   ToolActionRequestListItem,
   ToolActionRequestsResponse,
+  ApproveToolActionRequestResponse,
   ToolConnectionActivityResponse,
   ToolConnectionTestDecision,
   ToolConnectionTestToolAccess,
@@ -2004,6 +2032,14 @@ export {
 } from "./document-anchors.js";
 
 export {
+  applyDocumentSuggestion,
+  applyDocumentSuggestions,
+  createDocumentSuggestionPatch,
+  locateDocumentSuggestion,
+  type LocateDocumentSuggestionResult,
+} from "./document-suggestions.js";
+
+export {
   formatExternalObjectMentionSourceLabel,
   type ExternalObjectCanonicalIdentity,
   type ExternalObjectCanonicalUrl,
@@ -2020,8 +2056,14 @@ export {
   upsertSidebarPinnedNavigationSchema,
   type UpsertSidebarPinnedNavigation,
   isSidebarPinKeyForCompany,
+  parseAgentChatPinKey,
+  isAgentChatPinKey,
+  pruneStaleAgentChatPins,
+  countAgentChatPins,
+  capAgentChatPins,
   SIDEBAR_PIN_KEY_MAX_LENGTH,
   SIDEBAR_PINS_MAX,
+  SIDEBAR_PINNED_AGENTS_MAX,
 } from "./validators/sidebar-preferences.js";
 export {
   importRecentTasksSchema,
