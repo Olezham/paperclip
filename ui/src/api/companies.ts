@@ -111,6 +111,8 @@ export const companiesApi = {
         | "budgetOwnerUserId"
         | "requireBoardApprovalForNewAgents"
         | "maxAgents"
+        | "managerDelegationEnabled"
+        | "websiteQualityReviewEnabled"
         | "interactionResolverGovernance"
         | "feedbackDataSharingEnabled"
         | "aiBillingPolicy"

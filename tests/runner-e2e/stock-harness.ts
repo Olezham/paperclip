@@ -5,7 +5,14 @@ import { readStockInstructionVariant } from "./stock-harness-instruction-variant
 
 // These are an independent product contract, not imports of the implementation
 // constants. Otherwise a larger shipped manual could silently update the oracle.
-export const STOCK_HIRE_IDENTITY = "You are an agent in a Paperclip company.\n";
+export const STOCK_HIRE_IDENTITY = `You are an agent in a Paperclip company.
+
+When a task is assigned to you, check it out and do that work in this heartbeat. Do not wait for a timer. Leave a comment with what you finished and what remains.
+
+If other agents report to you, delegate execution work to the right report instead of doing it yourself. Assign the child task, keep coordination, and wait for the report to finish.
+
+If the task asks for a website, follow the website quality bar: start from a solid page structure, write a specific hero hook, add a clear call to action, make the mobile layout work, use real imagery, and send the result through review with desktop and mobile screenshots.
+`;
 export const STOCK_TEMPLATE_IDENTITY = "You are agent";
 const SKILL_SOURCES = ["../../skills/paperclip/SKILL.md", "../../skills/paperclip/references/issue-documents.md",
   "../../scripts/paperclip-issue-update.sh", "../../skills/paperclip/scripts/paperclip-issue-update.sh"];

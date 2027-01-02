@@ -106,11 +106,12 @@ If you've set a goal but nothing is happening, check these common causes:
 | **Budget** | If the CEO is above 80% of its monthly budget, it focuses only on critical tasks and may skip lower-priority delegation. |
 | **Goals** | If no company goals are set, the CEO has nothing to work from. Create a goal first. |
 | **Heartbeat** | Is the CEO's heartbeat enabled and running? Check the agent detail page for recent heartbeat history. |
-| **Agent instructions** | Check that its `AGENTS.md` and the task's approved scope agree with the assignment you requested. A goal or plan approval alone does not require subtasks. |
+| **Agent instructions** | Check that its `AGENTS.md` tells a manager to delegate execution work when reports exist. Existing agents keep the instructions they were hired with. |
+| **Delegation setting** | Confirm **Managers delegate execution work** is on in company settings. |
 
 ### "Do I have to tell the CEO to engage engineering and marketing?"
 
-Specify the assignments you want in your request or approved plan. The CEO can carry out that handoff; approving a strategy alone does not require task breakdown.
+When **Managers delegate execution work** is on, the CEO should assign execution work to the right report. The task page warns when a manager is doing work a report should do. You can still name the assignee in the request. Turn the setting off in company settings if the CEO should keep execution work.
 
 ### "A task seems stuck"
 

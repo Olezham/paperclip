@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packageName": "@paperclipai/teams-catalog",
   "packageVersion": "0.1.0",
-  "generatedAt": "2026-12-10T02:45:41.005Z",
+  "generatedAt": "2026-12-31T19:20:49.511Z",
   "teams": [
     {
       "id": "paperclipai:bundled:company-defaults:core-exec-team",
@@ -102,14 +102,14 @@
         {
           "path": "agents/ceo/AGENTS.md",
           "kind": "agent",
-          "sizeBytes": 263,
-          "sha256": "75848c6f794646a93e23bc73b80d31ef0eb8b83c105423eb98ea29e7685d2fd0"
+          "sizeBytes": 762,
+          "sha256": "e14c0ff58dd17a1a6336f3809c8e0841af9b78b41443a44f6f0d0a20d351345a"
         },
         {
           "path": "agents/cto/AGENTS.md",
           "kind": "agent",
-          "sizeBytes": 279,
-          "sha256": "d33bfdecdf2edcedde25599c72c383445365c595430109469a3919bf9cb12a3d"
+          "sizeBytes": 720,
+          "sha256": "47825df5725c5df10bcdd290ed6d91b1624d373d85ae77425897795af3734573"
         },
         {
           "path": "agents/qa/AGENTS.md",
@@ -132,7 +132,7 @@
       ],
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
-      "contentHash": "sha256:a450b7c7e6c9398bb2102189255f5509cdea78c947a63326f8e17745caf3a555"
+      "contentHash": "sha256:b6d31f02790e874b4be147f2c3ac7ff9ec020e72eb11175f4a5f989f07ad502c"
     },
     {
       "id": "paperclipai:bundled:product:product-design",
@@ -534,6 +534,135 @@
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
       "contentHash": "sha256:06822cec5f2b6910cb37ba0ebd5e04ed5c7e34f77225564ddddc2470779cdaa6"
+    },
+    {
+      "id": "paperclipai:optional:content:web-agency",
+      "key": "paperclipai/optional/content/web-agency",
+      "kind": "optional",
+      "category": "content",
+      "slug": "web-agency",
+      "name": "Web Agency",
+      "description": "Optional agency team with a CEO, CTO, Marketing, Sales, and QA so website work is delegated and reviewed before it reaches the board.",
+      "path": "catalog/optional/content/web-agency",
+      "entrypoint": "TEAM.md",
+      "schema": "agentcompanies/v1",
+      "defaultInstall": false,
+      "recommendedForCompanyTypes": [
+        "agency",
+        "marketing"
+      ],
+      "tags": [
+        "agency",
+        "website",
+        "delegation",
+        "review"
+      ],
+      "counts": {
+        "agents": 5,
+        "projects": 0,
+        "tasks": 0,
+        "routines": 0,
+        "localSkills": 0,
+        "catalogSkills": 4,
+        "externalSkillSources": 0
+      },
+      "rootAgentSlugs": [
+        "ceo"
+      ],
+      "agentSlugs": [
+        "ceo",
+        "cto",
+        "marketing",
+        "qa",
+        "sales"
+      ],
+      "projectSlugs": [],
+      "requiredSkills": [
+        {
+          "type": "catalog",
+          "ref": "client-website",
+          "agentSlugs": [
+            "cto"
+          ],
+          "resolved": true,
+          "catalogSkillId": "paperclipai:bundled:product:client-website",
+          "catalogSkillKey": "paperclipai/bundled/product/client-website"
+        },
+        {
+          "type": "catalog",
+          "ref": "design-critique",
+          "agentSlugs": [
+            "marketing"
+          ],
+          "resolved": true,
+          "catalogSkillId": "paperclipai:optional:product:design-critique",
+          "catalogSkillKey": "paperclipai/optional/product/design-critique"
+        },
+        {
+          "type": "catalog",
+          "ref": "task-planning",
+          "agentSlugs": [
+            "ceo",
+            "cto"
+          ],
+          "resolved": true,
+          "catalogSkillId": "paperclipai:bundled:paperclip-operations:task-planning",
+          "catalogSkillKey": "paperclipai/bundled/paperclip-operations/task-planning"
+        },
+        {
+          "type": "catalog",
+          "ref": "website-review",
+          "agentSlugs": [
+            "qa"
+          ],
+          "resolved": true,
+          "catalogSkillId": "paperclipai:bundled:quality:website-review",
+          "catalogSkillKey": "paperclipai/bundled/quality/website-review"
+        }
+      ],
+      "envInputs": [],
+      "sourceRefs": [],
+      "files": [
+        {
+          "path": "TEAM.md",
+          "kind": "team",
+          "sizeBytes": 1245,
+          "sha256": "b34d177f9abb4964c3fe459f9fc42bf25c6f5288b9ef2531734cbab1667e305d"
+        },
+        {
+          "path": "agents/ceo/AGENTS.md",
+          "kind": "agent",
+          "sizeBytes": 305,
+          "sha256": "22a4f3d1072a18579dfca681d61fdf2712c37c7dc296660cdb45c1687e85b7cd"
+        },
+        {
+          "path": "agents/cto/AGENTS.md",
+          "kind": "agent",
+          "sizeBytes": 269,
+          "sha256": "9c60a8fe37543560dc92098d788f6b0fec3a520f13a0dd4445e019515d4a8c9a"
+        },
+        {
+          "path": "agents/marketing/AGENTS.md",
+          "kind": "agent",
+          "sizeBytes": 258,
+          "sha256": "623bdffb26669142e6aceaae07ba062ff44af0de60cc1129e69f98ccbc7dc6fc"
+        },
+        {
+          "path": "agents/qa/AGENTS.md",
+          "kind": "agent",
+          "sizeBytes": 246,
+          "sha256": "d38f1adaa21d5739b89682c632ded09a84237f73f39c279d1bbe9f5936c6ebbb"
+        },
+        {
+          "path": "agents/sales/AGENTS.md",
+          "kind": "agent",
+          "sizeBytes": 230,
+          "sha256": "947a95bdf90ba39ebae20f981196071693495f34a0667d4819bef06b7602d9fd"
+        }
+      ],
+      "trustLevel": "markdown_only",
+      "compatibility": "compatible",
+      "contentHash": "sha256:6f0835f7ff846d85afd35f068c55dc9358c4d28d1caee04500b8a7303cbe6ef7"
     }
   ]
 }

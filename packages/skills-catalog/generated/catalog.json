@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packageName": "@paperclipai/skills-catalog",
   "packageVersion": "0.3.1",
-  "generatedAt": "2026-12-23T18:36:37.648Z",
+  "generatedAt": "2026-12-31T19:20:45.859Z",
   "skills": [
     {
       "id": "paperclipai:bundled:docs:doc-maintenance",
@@ -142,6 +142,47 @@
         }
       ],
       "contentHash": "sha256:a1724bde58be85c445590aeaa2f5f2f1de2bee24fe62f07fa3b579c6e4b28e6d"
+    },
+    {
+      "id": "paperclipai:bundled:product:client-website",
+      "key": "paperclipai/bundled/product/client-website",
+      "kind": "bundled",
+      "category": "product",
+      "slug": "client-website",
+      "name": "client-website",
+      "description": "Build a client-ready marketing website from a brief. Use when asked to make, redesign, or improve a company, agency, or client website or landing page.",
+      "path": "catalog/bundled/product/client-website",
+      "entrypoint": "SKILL.md",
+      "trustLevel": "markdown_only",
+      "compatibility": "compatible",
+      "defaultInstall": false,
+      "recommendedForRoles": [
+        "designer",
+        "engineer",
+        "cto"
+      ],
+      "requires": [],
+      "tags": [
+        "website",
+        "design",
+        "landing-page",
+        "frontend"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "skill",
+          "sizeBytes": 1686,
+          "sha256": "083094b9dc28993b6174dc84b5ab71b77f4b0599fd7f0d6c7b6426534ed0f7b4"
+        },
+        {
+          "path": "examples/agency-homepage.md",
+          "kind": "markdown",
+          "sizeBytes": 455,
+          "sha256": "c229f0f10e3268e3c90243196c0c0c210bff8f19d09e391a6de419ca72997153"
+        }
+      ],
+      "contentHash": "sha256:93240e9d41160cc842a9f1a7e482804639497bcbe4a48a6112c3b5a5b8c6542d"
     },
     {
       "id": "paperclipai:bundled:product:paperclip-capsules",
@@ -311,6 +352,47 @@
         }
       ],
       "contentHash": "sha256:32372dacaf62e93454b9855968c4eec96456ba78b509f450b3dfaa48e31ef356"
+    },
+    {
+      "id": "paperclipai:bundled:quality:website-review",
+      "key": "paperclipai/bundled/quality/website-review",
+      "kind": "bundled",
+      "category": "quality",
+      "slug": "website-review",
+      "name": "website-review",
+      "description": "Review a website deliverable with desktop and mobile screenshots, score a checklist, and send concrete fixes back until the page passes.",
+      "path": "catalog/bundled/quality/website-review",
+      "entrypoint": "SKILL.md",
+      "trustLevel": "markdown_only",
+      "compatibility": "compatible",
+      "defaultInstall": false,
+      "recommendedForRoles": [
+        "qa",
+        "designer",
+        "cto"
+      ],
+      "requires": [],
+      "tags": [
+        "website",
+        "review",
+        "qa",
+        "screenshots"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "kind": "skill",
+          "sizeBytes": 1461,
+          "sha256": "5f63df09e2fdfa9fbbd7bd877db13a899a03848b9fc15a8aae18f24cffcab5ee"
+        },
+        {
+          "path": "examples/homepage-review.md",
+          "kind": "markdown",
+          "sizeBytes": 345,
+          "sha256": "ea4e2993e82f880a4d0ae72266636d863114da8080847253a39841a88c6e90af"
+        }
+      ],
+      "contentHash": "sha256:177dafb61c5a1e71bca5d78e2220fcab947836d701bb6f46c224d80ac9b771cd"
     },
     {
       "id": "paperclipai:bundled:software-development:github-pr-workflow",

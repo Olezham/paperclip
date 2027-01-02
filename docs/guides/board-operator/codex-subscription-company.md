@@ -17,7 +17,8 @@ Since 14 December 2026, paid ChatGPT and Codex plans share one usage allowance. 
 4. Leave **Require approval for new hires** on. The default agent limit is 8.
 5. Keep the Codex sandbox on (`workspace-write`). Do not enable `dangerouslyBypassApprovalsAndSandbox` for normal work. For a stronger boundary, run the agent in a container.
 6. Require a review checklist, and escalate to a person after 2 change-request rounds.
-7. Give the CEO one company goal. The CEO may create at most 3 issues per heartbeat and 8 per day. Each issue needs a goal and a done criterion.
+7. Give the CEO one company goal. The CEO may create at most 3 self-assigned issues per heartbeat and 8 per day. Each issue needs a goal and a done criterion. Issues assigned to a report do not count toward that cap.
+8. Leave **Managers delegate execution work** on. For a website agency, follow [Set up an agency org](agency-org).
 
 ## Codex CLI version
 

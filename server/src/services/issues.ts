@@ -308,6 +308,7 @@ import {
   normalizeIssueExecutionPolicy,
 } from "./issue-execution-policy.js";
 import { assertQualityReviewPolicyMutation, assertQualityReviewPolicyReuse, assertRequiredQualityReviewComplete, requiredQualityReview } from "./required-quality-review.js";
+import { applyCompanyWebsiteQualityReview } from "./website-quality-review.js";
 import { instanceSettingsService } from "./instance-settings.js";
 import { redactCurrentUserText } from "../log-redaction.js";
 import { redactSensitiveText } from "../redaction.js";
@@ -13826,6 +13827,14 @@ export function issueService(db: Db, options?: IssueServiceOptions) {
             throw unprocessable("Goal must belong to this company");
           }
         }
+        issueData.executionPolicy = await applyCompanyWebsiteQualityReview(tx as unknown as Db, {
+          companyId,
+          title: issueData.title ?? resolvedTitle,
+          description: issueData.description ?? null,
+          assigneeAgentId: issueData.assigneeAgentId ?? null,
+          assigneeUserId: issueData.assigneeUserId ?? null,
+          existingPolicy: normalizeIssueExecutionPolicy(issueData.executionPolicy ?? null),
+        }) as typeof issueData.executionPolicy;
         const values = {
           ...issueData,
           scope: derivedScope,

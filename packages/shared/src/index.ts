@@ -493,6 +493,16 @@ export {
   type OAuthEndpointUrlRejection,
 } from "./oauth-endpoint-url.js";
 export {
+  isWebsiteDeliverable,
+  listDirectReports,
+  managerDoingReportWork,
+  pickDelegateForWork,
+  pickWebsiteReviewer,
+  WEBSITE_REVIEW_CHECKLIST,
+  type DelegationAgentRef,
+  type ManagerDelegationMatch,
+} from "./manager-delegation.js";
+export {
   COMPANY_STATUSES,
   DEPLOYMENT_MODES,
   DEPLOYMENT_EXPOSURES,

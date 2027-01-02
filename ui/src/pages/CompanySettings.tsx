@@ -115,6 +115,22 @@ export function CompanySettings() {
     }
   });
 
+  const delegationMutation = useMutation({
+    mutationFn: (managerDelegationEnabled: boolean) =>
+      companiesApi.update(selectedCompanyId!, { managerDelegationEnabled }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
+    },
+  });
+
+  const websiteReviewMutation = useMutation({
+    mutationFn: (websiteQualityReviewEnabled: boolean) =>
+      companiesApi.update(selectedCompanyId!, { websiteQualityReviewEnabled }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
+    },
+  });
+
   const aiBillingPolicyMutation = useMutation({
     mutationFn: (aiBillingPolicy: AiBillingPolicy) =>
       companiesApi.update(selectedCompanyId!, { aiBillingPolicy }),
@@ -472,6 +488,20 @@ export function CompanySettings() {
             }}
           />
         </Field>
+        <ToggleField
+          label="Managers delegate execution work"
+          hint="When this is on, managers should assign execution work to the right report. The task page warns when a manager is doing that work."
+          checked={selectedCompany.managerDelegationEnabled !== false}
+          onChange={(v) => delegationMutation.mutate(v)}
+          toggleTestId="company-settings-manager-delegation-toggle"
+        />
+        <ToggleField
+          label="Review website deliverables before the board"
+          hint="Website tasks get a reviewer, a checklist, and desktop and mobile screenshot review before human approval."
+          checked={selectedCompany.websiteQualityReviewEnabled !== false}
+          onChange={(v) => websiteReviewMutation.mutate(v)}
+          toggleTestId="company-settings-website-review-toggle"
+        />
       </div>
 
       {/* Decisions */}
