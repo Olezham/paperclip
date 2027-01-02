@@ -51,7 +51,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
   beforeEach(async () => {
     for (const work of workers) await work.stop();
     companyId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Lifecycle test", issuePrefix: `L${companyId.slice(0, 7)}` });
+    await db.insert(companies).values({ id: companyId, name: "Lifecycle test", issuePrefix: `L${companyId.slice(0, 7)}`, requireBoardApprovalForNewAgents: false });
   });
   function worker(runHost: LifecycleDriver["runHost"] = async () => "complete") {
     const value = configureAgentLifecycle(db, { requiredPluginIds: async () => [], runPlugin: async () => "complete", runHost });

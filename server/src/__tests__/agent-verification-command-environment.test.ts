@@ -104,7 +104,7 @@ describePostgres("verification on a remote target uses only the agent's own envi
     ["pi_local", "PAPERCLIP_PI_PROVIDERS", { example: { baseUrl: "https://example.test", headers: { "X-Server": "{env:EXAMPLE_SERVER_ONLY}", "X-Run": "{env:EXAMPLE_RUN_ONLY}" } } }],
   ] as const)("%s provider text saved through the agent route reads only the run's values on a restricted instance", async (adapterType, key, text) => {
     const companyId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Example", issuePrefix: `VE${++number}` });
+    await db.insert(companies).values({ id: companyId, name: "Example", issuePrefix: `VE${++number}`, requireBoardApprovalForNewAgents: false });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {

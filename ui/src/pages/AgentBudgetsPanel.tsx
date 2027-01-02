@@ -50,6 +50,23 @@ export function AgentBudgetsPanel({ agent, companyId }: { agent: BudgetAgent; co
     refetchOnWindowFocus: false,
   });
   const summary = agentBudgetSummary(overview.data, agent, companyId);
+  const usageSummaries = (["attempted_runs", "billed_tokens", "runtime_seconds"] as const).map((metric) => {
+    const matched = overview.data?.policies.find((policy) => policy.scopeType === "agent" && policy.scopeId === agent.id && policy.metric === metric);
+    if (matched) return matched;
+    return {
+      ...summary,
+      policyId: "",
+      metric,
+      windowKind: "calendar_month_utc" as const,
+      amount: 0,
+      observedAmount: 0,
+      observedAmountExact: "0.0000000",
+      remainingAmount: 0,
+      utilizationPercent: 0,
+      isActive: false,
+      status: "ok" as const,
+    };
+  });
   const incidents = (overview.data?.activeIncidents ?? []).filter(
     (incident) => incident.scopeType === "agent" && incident.scopeId === agent.id,
   );
@@ -109,6 +126,22 @@ export function AgentBudgetsPanel({ agent, companyId }: { agent: BudgetAgent; co
         onReservationChange={(reservationCents) => policy.mutate({ reservationCents })}
         onUnpricedUsagePolicyChange={(unpricedUsagePolicy) => policy.mutate({ unpricedUsagePolicy })}
       />
+      {usageSummaries.map((usage) => (
+        <BudgetPolicyCard
+          key={usage.metric}
+          summary={usage}
+          isSaving={policy.isPending}
+          onSave={(amount) => {
+            void budgetsApi.upsertPolicy(companyId, {
+              scopeType: "agent",
+              scopeId: agent.id,
+              metric: usage.metric,
+              windowKind: usage.windowKind,
+              amount,
+            }).then(invalidate);
+          }}
+        />
+      ))}
     </div>
   );
 }

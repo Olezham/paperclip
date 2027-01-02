@@ -80,7 +80,7 @@ describePostgres("Google Antigravity connection refusal at agent save", () => {
     release.pending = false;
     release.remoteCandidateAdmitted = false;
     const companyId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Antigravity save", issuePrefix: `AS${++fixtureNumber}` });
+    await db.insert(companies).values({ id: companyId, name: "Antigravity save", issuePrefix: `AS${++fixtureNumber}`, requireBoardApprovalForNewAgents: false });
     await db.insert(companyMemberships).values({ companyId, principalId: userId, principalType: "user", status: "active", membershipRole: "member" });
     [agent] = await db.insert(agents).values({ companyId, name: "Antigravity agent", adapterType: "paperclip_runner",
       adapterConfig: { provider: "acpx", acpxAgent: "antigravity", model: "gemini-3.8-flash-high" } }).returning();

@@ -1,5 +1,6 @@
 import { notFound } from "../../../errors.js";
 import { notifyExecutionRunWork } from "../../../services/execution-control-notifications.js";
+import { resumeAgentAfterProviderQuotaHold } from "../../../services/provider-quota-hold.js";
 import { notifyDeferredExecutionWork, notifyDeferredWakesForIssue } from "../../../services/deferred-execution-notifications.js";
 import { hasRequiredWorkspaceRecovery } from "../../../services/workspace-restore-recovery-state.js";
 import { readNativeWorkspaceSyncReference } from "../../../services/native-runtime/native-workspace-sync.js";
@@ -1086,6 +1087,13 @@ export function createPostgresRunDispatchAdapter(
     input: PromoteOrCancelDueRetryInput,
   ): Promise<PromoteScheduledRetryOutcome> {
     const now = input.now;
+    const [dueRun] = await db
+      .select({ companyId: heartbeatRuns.companyId, agentId: heartbeatRuns.agentId })
+      .from(heartbeatRuns)
+      .where(and(eq(heartbeatRuns.id, input.runId), eq(heartbeatRuns.companyId, input.companyId)));
+    if (dueRun) {
+      await resumeAgentAfterProviderQuotaHold(db, { companyId: dueRun.companyId, agentId: dueRun.agentId, now }).catch(() => undefined);
+    }
 
     const promoteLockedRun = async (tx: Db, run: HeartbeatRun, publications: ActivityPublication[]) => {
       if (

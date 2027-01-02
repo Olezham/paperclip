@@ -810,6 +810,7 @@ export interface IssueExecutionStage {
   type: IssueExecutionStageType;
   approvalsNeeded: 1;
   participants: IssueExecutionStageParticipant[];
+  checklist?: string[];
 }
 
 export interface IssueExecutionMonitorPolicy {

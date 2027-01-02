@@ -1231,7 +1231,7 @@ export type RoutineRunSource = (typeof ROUTINE_RUN_SOURCES)[number];
 // "import" marks agents parked by a company import (safety default) so the UI
 // can explain the pause and offer a scoped bulk-resume; "system" remains the
 // reason for platform-managed pauses (plugins, built-ins).
-export const PAUSE_REASONS = ["manual", "budget", "budget_unpriced", "emergency_stop", "system", "company_archived", "import", "setup"] as const;
+export const PAUSE_REASONS = ["manual", "budget", "budget_unpriced", "emergency_stop", "system", "company_archived", "import", "setup", "provider_quota"] as const;
 export type PauseReason = (typeof PAUSE_REASONS)[number];
 
 export const AI_BILLING_POLICIES = ["allow_paid", "subscription_only"] as const;
@@ -1452,7 +1452,7 @@ export type FinanceUnit = (typeof FINANCE_UNITS)[number];
 export const BUDGET_SCOPE_TYPES = ["company", "agent", "project", "team"] as const;
 export type BudgetScopeType = (typeof BUDGET_SCOPE_TYPES)[number];
 
-export const BUDGET_METRICS = ["billed_cents", "attempted_runs"] as const;
+export const BUDGET_METRICS = ["billed_cents", "attempted_runs", "billed_tokens", "runtime_seconds"] as const;
 export type BudgetMetric = (typeof BUDGET_METRICS)[number];
 
 export const BUDGET_WINDOW_KINDS = [

@@ -1768,14 +1768,12 @@ export function budgetServiceInTransaction(db: Db, publications: ActivityPublica
       );
 
     const policies = candidatePolicies.filter(
-      (policy) => policy.isActive && (policy.metric === "billed_cents" || policy.metric === "attempted_runs") && policy.amount > 0,
+      (policy) => policy.isActive && (policy.metric === "billed_cents" || policy.metric === "attempted_runs" || policy.metric === "billed_tokens" || policy.metric === "runtime_seconds") && policy.amount > 0,
     );
     const observations = prepared ? policies.map(policy => prepared.observations[prepared.policies.findIndex(row => row.id === policy.id)])
       : await computeObservedSpends(db, policies, now);
     for (const [index, policy] of policies.entries()) {
       if (policy.metric === "attempted_runs") {
-        // Attempted-run caps gate new starts in recordRunAttempt and must not
-        // pause or cancel an already-admitted in-flight run during background evaluation.
         await applyThresholdTransitions(policy, observations[index], false, false);
       } else {
         await applyThresholdTransitions(policy, observations[index], true);
@@ -1871,8 +1869,8 @@ export function budgetServiceInTransaction(db: Db, publications: ActivityPublica
       if (input.reservationCents !== undefined && compareCents(input.reservationCents, 0) < 0) throw unprocessable("Reservation cannot be negative");
       const metric = input.metric ?? "billed_cents";
       const windowKind = input.windowKind ?? (input.scopeType === "project" ? "lifetime" : "calendar_month_utc");
-      if (metric !== "attempted_runs" && rollingWindowDurationMs(windowKind) !== null) {
-        throw unprocessable("Rolling time windows are only supported for attempted_runs policies");
+      if (metric === "billed_cents" && rollingWindowDurationMs(windowKind) !== null) {
+        throw unprocessable("Rolling time windows are only supported for usage-cap policies");
       }
       const existing = await db
         .select()
@@ -2951,6 +2949,15 @@ export function budgetServiceInTransaction(db: Db, publications: ActivityPublica
         }
       }
 
+      const usagePolicyItems = (row.policies ?? []).filter((item) => item.policy.metric === "billed_tokens" || item.policy.metric === "runtime_seconds");
+      const usageObservedByPolicyId = new Map<string, ObservedSpend>();
+      if (usagePolicyItems.length > 0) {
+        const usageObservations = await computeObservedSpends(db, usagePolicyItems.map((item) => item.policy), now);
+        for (let i = 0; i < usagePolicyItems.length; i += 1) {
+          usageObservedByPolicyId.set(usagePolicyItems[i]!.policy.id, usageObservations[i]!);
+        }
+      }
+
       const policies = (row.policies ?? []).map((item) => {
         const policy = item.policy;
         const scope = joinedSummaryScope(policy, {
@@ -2973,6 +2980,10 @@ export function budgetServiceInTransaction(db: Db, publications: ActivityPublica
         const teamObserved = teamObservedByPolicyId.get(policy.id);
         if (teamObserved) {
           return buildPolicySummary(policy, scope, teamObserved);
+        }
+        const usageObserved = usageObservedByPolicyId.get(policy.id);
+        if (usageObserved) {
+          return buildPolicySummary(policy, scope, usageObserved);
         }
         const win = budgetWindow(policy.windowKind, now);
         let observed: ObservedSpend;

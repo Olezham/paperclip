@@ -1285,6 +1285,10 @@ export function Costs({
                   const savedRows = budgetPoliciesByScope[scopeType];
                   const hasCompanyRunCap =
                     scopeType === "company" && savedRows.some((p) => p.metric === "attempted_runs");
+                  const hasCompanyTokenCap =
+                    scopeType === "company" && savedRows.some((p) => p.metric === "billed_tokens");
+                  const hasCompanyRuntimeCap =
+                    scopeType === "company" && savedRows.some((p) => p.metric === "runtime_seconds");
                   const unsavedCompanyRunCap: BudgetPolicySummary[] =
                     scopeType === "company" && !hasCompanyRunCap && companyId
                       ? [
@@ -1316,7 +1320,39 @@ export function Costs({
                           },
                         ]
                       : [];
-                  const rows = [...savedRows, ...unsavedCompanyRunCap];
+                  const unsavedCompanyUsageCaps: BudgetPolicySummary[] =
+                    scopeType === "company" && companyId
+                      ? ([
+                          !hasCompanyTokenCap ? "billed_tokens" : null,
+                          !hasCompanyRuntimeCap ? "runtime_seconds" : null,
+                        ] as const).flatMap((metric) => metric ? [{
+                            policyId: `unsaved-${metric}-${companyId}`,
+                            companyId,
+                            scopeType: "company" as const,
+                            scopeId: companyId,
+                            scopeName: selectedCompany?.name ?? "Organization",
+                            metric,
+                            windowKind: "calendar_month_utc" as const,
+                            amount: 0,
+                            observedAmount: 0,
+                            observedAmountExact: "0.0000000",
+                            unpricedEventCount: 0,
+                            pendingRunCount: 0,
+                            remainingAmount: 0,
+                            utilizationPercent: 0,
+                            warnPercent: 80,
+                            hardStopEnabled: true,
+                            unpricedUsagePolicy: "block" as const,
+                            notifyEnabled: true,
+                            isActive: false,
+                            status: "ok" as const,
+                            paused: selectedCompany?.status === "paused",
+                            pauseReason: selectedCompany?.pauseReason ?? null,
+                            windowStart: new Date(),
+                            windowEnd: new Date(),
+                          }] : [])
+                      : [];
+                  const rows = [...savedRows, ...unsavedCompanyRunCap, ...unsavedCompanyUsageCaps];
                   if (rows.length === 0) return null;
                   return (
                     <section key={scopeType} className="space-y-3">
@@ -1324,9 +1360,9 @@ export function Costs({
                         <h2 className="text-lg font-semibold capitalize">{scopeType === "company" ? "organization" : scopeType} budgets</h2>
                         <p className="text-sm text-muted-foreground">
                           {scopeType === "company"
-                            ? "Organization-wide spend and pre-lease attempted-run cap policies."
+                            ? "Organization-wide spend, attempted-run, token, and runtime caps. Token and runtime caps count subscription usage that dollar budgets record as $0."
                             : scopeType === "agent"
-                              ? "Recurring monthly spend policies for individual agents."
+                              ? "Recurring monthly spend policies for individual agents. Set token and runtime caps from the agent budget page."
                               : "Lifetime spend policies for execution-bound projects."}
                         </p>
                       </div>

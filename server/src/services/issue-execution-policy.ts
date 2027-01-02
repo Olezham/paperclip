@@ -66,7 +66,7 @@ type TransitionResult = {
  * before the pending review escalates to the responsible human. Policies can
  * override via `maxReviewRounds`; human decisions always reset the counter.
  */
-export const DEFAULT_MAX_REVIEW_ROUNDS = 3;
+export const DEFAULT_MAX_REVIEW_ROUNDS = 2;
 
 const COMPLETED_STATUS: IssueExecutionState["status"] = "completed";
 const PENDING_STATUS: IssueExecutionState["status"] = "pending";
@@ -377,6 +377,7 @@ export function normalizeIssueExecutionPolicy(input: unknown): IssueExecutionPol
         type: stage.type,
         approvalsNeeded: 1 as const,
         participants: dedupedParticipants,
+        ...(stage.checklist?.length ? { checklist: stage.checklist } : {}),
       };
     })
     .filter((stage): stage is NonNullable<typeof stage> => stage !== null);

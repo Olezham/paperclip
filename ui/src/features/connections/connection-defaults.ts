@@ -23,8 +23,12 @@ export function askFirstCatalogEntryIdsFor(
       )
       : [],
   );
-  if (riskLevels.size === 0) return [];
+  const outbound = /(^|[:._-])(send|publish|deploy|tweet|post_?message|send_?email|send_?message)([:._-]|$)|postmessage/i;
   return result.actions.canMakeChanges
-    .filter((action) => isEnabled(action.catalogEntryId) && riskLevels.has(action.riskLevel))
+    .filter((action) => {
+      if (!isEnabled(action.catalogEntryId)) return false;
+      if (riskLevels.has(action.riskLevel)) return true;
+      return outbound.test(action.toolName ?? "");
+    })
     .map((action) => action.catalogEntryId);
 }

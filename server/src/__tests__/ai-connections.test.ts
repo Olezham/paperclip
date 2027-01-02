@@ -88,7 +88,7 @@ beforeAll(async () => {
   database = await startEmbeddedPostgresTestDatabase("paperclip-ai-db-");
   db = createDb(database.connectionString);
   service = aiConnectionService(db);
-  await db.insert(companies).values([{ id: companyId, name: "AI connection tests", issuePrefix: "AIT" }, { id: otherCompanyId, name: "Other", issuePrefix: "AIO" }]);
+  await db.insert(companies).values([{ id: companyId, name: "AI connection tests", issuePrefix: "AIT", requireBoardApprovalForNewAgents: false, maxAgents: 200 }, { id: otherCompanyId, name: "Other", issuePrefix: "AIO", requireBoardApprovalForNewAgents: false, maxAgents: 200 }]);
   await db.insert(agents).values({ id: agentId, companyId, name: "Nova", adapterType: "claude_local" });
   await db.insert(companyMemberships).values(["alice", "bob"].map(principalId => ({ companyId, principalId, principalType: "user", status: "active", membershipRole: "member" })));
 }, 90000);

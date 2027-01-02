@@ -6,12 +6,22 @@ summary: Cost tracking, budget limits, hard stops, and budget incidents
 Paperclip records the usage and cost of every agent run. You can set a budget for the company, for one agent, or for one project. When the recorded spend reaches a budget, Paperclip stops work in that scope until you act.
 
 <Warning>
-A budget counts dollars only. Usage on a Claude, ChatGPT, or other provider subscription is recorded at $0, so **subscription usage never moves a budget toward its limit**. A budget does not limit how much of a subscription an agent uses. A hard stop and the reserve per run still apply to subscription agents. See [What a Budget Counts](#what-a-budget-counts).
+A dollar budget counts billed cents only. Usage on a Claude, ChatGPT, or other provider subscription is recorded at $0, so subscription usage never moves a dollar budget toward its limit. Use an attempted-run cap, a token cap, or a runtime cap to stop subscription-backed work. See [What a Budget Counts](#what-a-budget-counts).
 </Warning>
 
 ## What a Budget Counts
 
-A budget adds up the billed cost that Paperclip records, in cents. The API calls this metric `billed_cents`. It is the only budget metric. There is no budget for tokens or for the number of runs.
+A dollar budget adds up the billed cost that Paperclip records, in cents. The API calls this metric `billed_cents`.
+
+Subscription usage is capped with three other metrics:
+
+| Metric | What it counts | Where to set it |
+|--------|----------------|-----------------|
+| `attempted_runs` | Run starts in the window | Costs → Budgets |
+| `billed_tokens` | Input tokens plus output tokens, including subscription runs recorded at $0 | Costs → Budgets, and the agent budget page |
+| `runtime_seconds` | Agent run time in seconds | Costs → Budgets, and the agent budget page |
+
+When observed usage reaches a hard cap, Paperclip pauses that scope the same way a dollar hard stop does.
 
 Every cost event has a billing type. The billing type decides whether the event has a dollar cost:
 
@@ -26,7 +36,7 @@ An agent runs on a subscription when its adapter signs in with a subscription ac
 
 For these agents:
 
-- Their usage adds $0 to the spend. Subscription usage alone never triggers the warning or the hard stop.
+- Their usage adds $0 to a dollar budget. Subscription usage alone never triggers a dollar warning or hard stop. A token, runtime, or attempted-run cap still counts that usage.
 - The budget card shows $0 observed for their runs, even when they use many tokens.
 
 A budget can still stop an agent that runs on a subscription:

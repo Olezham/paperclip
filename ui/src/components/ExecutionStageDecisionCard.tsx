@@ -11,7 +11,7 @@ import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 
 export interface ExecutionStageDecisionCardProps {
-  issue: Pick<Issue, "id" | "status" | "executionState">;
+  issue: Pick<Issue, "id" | "status" | "executionState" | "executionPolicy">;
   currentUserId: string | null | undefined;
   onSubmit: (data: Record<string, unknown>) => Promise<boolean> | boolean;
   noteRef?: Ref<HTMLTextAreaElement>;
@@ -115,6 +115,14 @@ export function ExecutionStageDecisionCard({
           </p>
         </div>
       </div>
+
+      {(issue.executionPolicy?.stages.find((stage) => stage.id === pendingStage.stageId)?.checklist ?? []).length > 0 ? (
+        <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground" data-testid="execution-stage-checklist">
+          {issue.executionPolicy?.stages.find((stage) => stage.id === pendingStage.stageId)?.checklist?.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      ) : null}
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={noteId} className="sr-only">

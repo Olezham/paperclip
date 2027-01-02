@@ -8,6 +8,7 @@ import type { Db } from "@paperclipai/db";
 import { toolCatalogEntries, toolConnections, toolPolicies, toolProfileBindings, toolProfileEntries, toolProfiles } from "@paperclipai/db";
 import type { ToolPolicy } from "@paperclipai/shared";
 import { defaultConnectionProfileBindingTargets } from "../connection-access-boundary.js";
+import { isOutboundToolAction } from "../../outbound-tool-action.js";
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (value && typeof value === "object" && !Array.isArray(value))
@@ -234,6 +235,27 @@ export function createCatalogDefaultAccess(db: Db) {
         catalogEntryId,
       })),
     );
+    if (createdProfile || resetToRecommendedDefaults) {
+      const enabledEntries = await dbClient
+        .select()
+        .from(toolCatalogEntries)
+        .where(
+          and(
+            eq(toolCatalogEntries.companyId, input.connection.companyId),
+            inArray(toolCatalogEntries.id, entryIds),
+          ),
+        );
+      const outboundEntries = enabledEntries.filter((entry) => isOutboundToolAction(entry.toolName));
+      if (outboundEntries.length > 0) {
+        await upsertAskFirstPolicies({
+          companyId: input.connection.companyId,
+          connection: input.connection,
+          askFirstEntries: outboundEntries,
+          actor: input.actor,
+          disableStale: false,
+        }, dbClient);
+      }
+    }
   }
 
   async function upsertAskFirstPolicies(

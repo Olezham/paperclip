@@ -410,7 +410,10 @@ export async function loadWarmAttemptWave1Sidecar(
           FROM ${heartbeatRuns} hr
           WHERE hr.company_id = ${params.companyId}::uuid
             AND hr.agent_id = ${params.agentId}::uuid
-            AND hr.started_at >= ${limitWindowStart}::timestamptz
+            AND (
+              hr.started_at >= ${limitWindowStart}::timestamptz
+              OR coalesce(hr.result_json ->> 'retryNotBefore', hr.result_json #>> '{providerFailure,retryAt}') > ${new Date(params.nowMs).toISOString()}
+            )
             AND hr.id <> ${params.runId}::uuid
             AND (
               hr.error_code IN ${PROVIDER_LIMIT_EVIDENCE_ERROR_CODES_SQL}

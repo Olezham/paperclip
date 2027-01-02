@@ -2907,6 +2907,11 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
               numberHint={help.intervalSec}
               showNumber={val!.heartbeatEnabled}
             />
+            {val!.heartbeatEnabled && val!.intervalSec > 0 && val!.intervalSec < 900 ? (
+              <p className="text-xs text-warning" data-testid="heartbeat-subscription-warning">
+                A heartbeat every {val!.intervalSec} seconds can start about {Math.round(86400 / val!.intervalSec)} runs a day. On a ChatGPT or Codex subscription those runs share one allowance and dollar budgets do not stop them.
+              </p>
+            ) : null}
             <CollapsibleSection title="Advanced Run Policy" open={runPolicyAdvancedOpen} onToggle={() => setRunPolicyAdvancedOpen(!runPolicyAdvancedOpen)}>
               <div className="space-y-3">{renderAdapterFields("runPolicy")}</div>
             </CollapsibleSection>
@@ -2932,6 +2937,13 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                 numberHint={help.intervalSec}
                 showNumber={eff("heartbeat", "enabled", heartbeat.enabled === true)}
               />
+              {eff("heartbeat", "enabled", heartbeat.enabled === true) && Number(eff("heartbeat", "intervalSec", Number(heartbeat.intervalSec ?? 300))) < 900 ? (
+                <p className="text-xs text-warning" data-testid="heartbeat-subscription-warning">
+                  A frequent timer heartbeat can burn a shared ChatGPT or Codex subscription allowance. Dollar budgets do not stop those runs.
+                  {" "}
+                  Every {Number(eff("heartbeat", "intervalSec", Number(heartbeat.intervalSec ?? 300)))} seconds is about {Math.max(1, Math.round(86400 / Math.max(1, Number(eff("heartbeat", "intervalSec", Number(heartbeat.intervalSec ?? 300))))))} runs per day for this agent.
+                </p>
+              ) : null}
             </div>
             <CollapsibleSection
               title="Advanced Run Policy"

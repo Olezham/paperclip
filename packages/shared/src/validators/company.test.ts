@@ -20,6 +20,11 @@ describe("company schemas without the retired settings", () => {
     expect(parsed.name).toBe("Acme");
   });
 
+  it("accepts a company agent limit", () => {
+    expect(updateCompanySchema.parse({ maxAgents: 8 })).toEqual({ maxAgents: 8 });
+    expect(updateCompanySchema.safeParse({ maxAgents: 0 }).success).toBe(false);
+  });
+
   it("strips brandColor and attachmentMaxBytes from an update payload", () => {
     const parsed = updateCompanySchema.parse({
       description: "Updated",

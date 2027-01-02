@@ -138,6 +138,7 @@ export function buildExecutionPolicy(input: {
       type: "review" as const,
       approvalsNeeded: 1 as const,
       participants: reviewParticipants,
+      ...(existingReviewStage?.checklist?.length ? { checklist: existingReviewStage.checklist } : {}),
     });
   }
 

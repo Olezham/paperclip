@@ -110,12 +110,13 @@ describe("native provider limit cooldown", () => {
     expect(plan).toEqual({ nextAttemptAt: null, providerCooldownAt: null });
   });
 
-  it("re-checks a dated reset days away within one day", async () => {
-    const agentId = await limitedAgent(new Date(Math.ceil((Date.now() + 3 * DAY_MS) / HOUR_MS) * HOUR_MS));
+  it("holds a dated reset until the reported time", async () => {
+    const resetAt = new Date(Math.ceil((Date.now() + 3 * DAY_MS) / HOUR_MS) * HOUR_MS);
+    const agentId = await limitedAgent(resetAt);
     const now = new Date();
     const cooldown = await agentProviderLimitCooldown(db, { companyId, agentId, credential: HOST, now });
     expect(cooldown).toMatchObject({ resetReported: true });
-    expect(cooldown!.resetAt.getTime()).toBe(now.getTime() + DAY_MS);
+    expect(cooldown!.resetAt.getTime()).toBe(resetAt.getTime());
   });
 
   it("clears prior quota-exhaustion cooldown on a grant after paid credits are enabled", async () => {

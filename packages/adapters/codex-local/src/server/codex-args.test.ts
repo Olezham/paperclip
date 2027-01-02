@@ -4,23 +4,24 @@ import { resolveCodexLocalCliPolicy } from "../index.js";
 
 describe("buildCodexExecArgs", () => {
   it.each([
-    { config: { extraArgs: ["--sandbox", "read-only"] }, bypass: false, args: ["exec", "--json", "--sandbox", "read-only", "-"] },
-    { config: { args: ["-c", "approval_policy=on-request"] }, bypass: false, args: ["exec", "--json", "-c", 'sandbox_mode="workspace-write"', "-c", "sandbox_workspace_write.network_access=true", "-c", "approval_policy=on-request", "-"] },
-    { config: { extraArgs: [], args: ["--profile", "restricted"] }, bypass: false, args: ["exec", "--json", "--profile", "restricted", "-"] },
-    { config: { extraArgs: [0, null], args: ["--sandbox", "read-only"] }, bypass: false, args: ["exec", "--json", "--sandbox", "read-only", "-"] },
-    { config: { extraArgs: ["--color", "never"], args: ["--sandbox", "read-only"] }, bypass: true, args: ["exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--color", "never", "-"] },
+    { config: { extraArgs: ["--sandbox", "read-only"] }, bypass: false, args: ["exec", "--json", "--sandbox", "read-only", "-c", "features.apps=false", "-c", "features.plugins=false", "-"] },
+    { config: { args: ["-c", "approval_policy=on-request"] }, bypass: false, args: ["exec", "--json", "-c", 'sandbox_mode="workspace-write"', "-c", "sandbox_workspace_write.network_access=true", "-c", "approval_policy=on-request", "-c", "features.apps=false", "-c", "features.plugins=false", "-"] },
+    { config: { extraArgs: [], args: ["--profile", "restricted"] }, bypass: false, args: ["exec", "--json", "--profile", "restricted", "-c", "features.apps=false", "-c", "features.plugins=false", "-"] },
+    { config: { extraArgs: [0, null], args: ["--sandbox", "read-only"] }, bypass: false, args: ["exec", "--json", "--sandbox", "read-only", "-c", "features.apps=false", "-c", "features.plugins=false", "-"] },
+    { config: { extraArgs: ["--color", "never"], args: ["--sandbox", "read-only"] }, bypass: false, args: ["exec", "--json", "-c", 'sandbox_mode="workspace-write"', "-c", "sandbox_workspace_write.network_access=true", "--color", "never", "-c", "features.apps=false", "-c", "features.plugins=false", "-"] },
     { config: { dangerouslyBypassApprovalsAndSandbox: true, extraArgs: ["--sandbox", "read-only"] }, bypass: true, args: ["exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--sandbox", "read-only", "-"] },
     { config: { dangerouslyBypassSandbox: true, args: ["--sandbox", "read-only"] }, bypass: true, args: ["exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--sandbox", "read-only", "-"] },
-    { config: { dangerouslyBypassApprovalsAndSandbox: false, dangerouslyBypassSandbox: true, extraArgs: ["--color", "never"] }, bypass: false, args: ["exec", "--json", "-c", 'sandbox_mode="workspace-write"', "-c", "sandbox_workspace_write.network_access=true", "--color", "never", "-"] },
+    { config: { dangerouslyBypassApprovalsAndSandbox: false, dangerouslyBypassSandbox: true, extraArgs: ["--color", "never"] }, bypass: false, args: ["exec", "--json", "-c", 'sandbox_mode="workspace-write"', "-c", "sandbox_workspace_write.network_access=true", "--color", "never", "-c", "features.apps=false", "-c", "features.plugins=false", "-"] },
   ])("keeps the browser policy and exact execution arguments consistent for $config", ({ config, bypass, args }) => {
     expect(resolveCodexLocalCliPolicy(config).bypass).toBe(bypass);
     expect(buildCodexExecArgs(config).args).toEqual(args);
   });
 
-  it.each([null, "existing-session"])("defaults direct and resumed launches to full bypass (%s)", (resumeSessionId) => {
+  it.each([null, "existing-session"])("defaults direct and resumed launches to the workspace sandbox (%s)", (resumeSessionId) => {
     const { args } = buildCodexExecArgs({}, { resumeSessionId });
-    expect(args).toContain("--dangerously-bypass-approvals-and-sandbox");
-    expect(args).not.toContain('sandbox_mode="workspace-write"');
+    expect(args).not.toContain("--dangerously-bypass-approvals-and-sandbox");
+    expect(args).toContain('sandbox_mode="workspace-write"');
+    expect(args).toContain("features.apps=false");
     if (resumeSessionId) expect(args.slice(-3)).toEqual(["resume", resumeSessionId, "-"]);
   });
 
@@ -37,7 +38,10 @@ describe("buildCodexExecArgs", () => {
     expect(result.args).toEqual([
       "exec",
       "--json",
-      "--dangerously-bypass-approvals-and-sandbox",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "--model",
       model,
       "-c",
@@ -46,6 +50,10 @@ describe("buildCodexExecArgs", () => {
       'service_tier="fast"',
       "-c",
       "features.fast_mode=true",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -77,13 +85,20 @@ describe("buildCodexExecArgs", () => {
       "--search",
       "exec",
       "--json",
-      "--dangerously-bypass-approvals-and-sandbox",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "--model",
       "gpt-5.4",
       "-c",
       'service_tier="fast"',
       "-c",
       "features.fast_mode=true",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -100,13 +115,20 @@ describe("buildCodexExecArgs", () => {
     expect(result.args).toEqual([
       "exec",
       "--json",
-      "--dangerously-bypass-approvals-and-sandbox",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "--model",
       "gpt-5.5",
       "-c",
       'service_tier="fast"',
       "-c",
       "features.fast_mode=true",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -123,13 +145,20 @@ describe("buildCodexExecArgs", () => {
     expect(result.args).toEqual([
       "exec",
       "--json",
-      "--dangerously-bypass-approvals-and-sandbox",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "--model",
       "future-codex-model",
       "-c",
       'service_tier="fast"',
       "-c",
       "features.fast_mode=true",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -145,11 +174,18 @@ describe("buildCodexExecArgs", () => {
     expect(result.args).toEqual([
       "exec",
       "--json",
-      "--dangerously-bypass-approvals-and-sandbox",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "-c",
       'service_tier="fast"',
       "-c",
       "features.fast_mode=true",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -168,9 +204,16 @@ describe("buildCodexExecArgs", () => {
     expect(result.args).toEqual([
       "exec",
       "--json",
-      "--dangerously-bypass-approvals-and-sandbox",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "--model",
       "gpt-5",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -186,9 +229,16 @@ describe("buildCodexExecArgs", () => {
     expect(result.args).toEqual([
       "exec",
       "--json",
-      "--dangerously-bypass-approvals-and-sandbox",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "--model",
       "gpt-5.4-mini",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -204,10 +254,17 @@ describe("buildCodexExecArgs", () => {
     expect(result.args).toEqual([
       "exec",
       "--json",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "--skip-git-repo-check",
-      "--dangerously-bypass-approvals-and-sandbox",
       "--model",
       "gpt-5.5",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -225,10 +282,17 @@ describe("buildCodexExecArgs", () => {
     expect(result.args).toEqual([
       "exec",
       "--json",
-      "--dangerously-bypass-approvals-and-sandbox",
+      "-c",
+      'sandbox_mode="workspace-write"',
+      "-c",
+      "sandbox_workspace_write.network_access=true",
       "--model",
       "gpt-5.5",
       "--skip-git-repo-check",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
       "-",
     ]);
   });
@@ -274,7 +338,7 @@ describe("buildCodexExecArgs", () => {
     const { args } = buildCodexExecArgs({ extraArgs });
     expect(args).not.toContain('sandbox_mode="workspace-write"');
     expect(args).not.toContain("sandbox_workspace_write.network_access=true");
-    expect(args).toEqual(["exec", "--json", ...extraArgs, "-"]);
+    expect(args).toEqual(["exec", "--json", ...extraArgs, "-c", "features.apps=false", "-c", "features.plugins=false", "-"]);
   });
 
   it("preserves an explicit network denial after defaults", () => {
@@ -285,7 +349,7 @@ describe("buildCodexExecArgs", () => {
 
   it("honors a disabled execution-target network policy even with an agent override", () => {
     const { args } = buildCodexExecArgs({ extraArgs: ["-c", "sandbox_workspace_write.network_access=true"] }, { networkAccess: false });
-    expect(args.slice(-3)).toEqual(["-c", "sandbox_workspace_write.network_access=false", "-"]);
+    expect(args.slice(-7)).toEqual(["-c", "sandbox_workspace_write.network_access=false", "-c", "features.apps=false", "-c", "features.plugins=false", "-"]);
   });
 
   it("preserves the existing explicit bypass configuration", () => {

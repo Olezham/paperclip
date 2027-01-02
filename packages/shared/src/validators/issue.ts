@@ -504,6 +504,7 @@ export const issueExecutionStageSchema = z.object({
   type: z.enum(ISSUE_EXECUTION_STAGE_TYPES),
   approvalsNeeded: z.literal(1).optional().default(1),
   participants: z.array(issueExecutionStageParticipantSchema).default([]),
+  checklist: z.array(z.string().trim().min(1).max(240)).max(20).optional().default([]),
 });
 
 export const issueExecutionMonitorPolicySchema = z.object({
@@ -578,6 +579,8 @@ export const issueExecutionPolicySchema = z.object({
     .nullable()
     .default(null),
 });
+
+
 
 export const issueExecutionMonitorStateSchema = z.object({
   status: z.enum(ISSUE_EXECUTION_MONITOR_STATE_STATUSES),
@@ -1021,6 +1024,7 @@ function requireTitleOrDescription(
 export const createIssueSchema = withCreateIssueStatusDefault(
   createIssueBaseSchema.extend({
     title: z.string().optional(),
+    acceptanceCriteria: z.array(z.string().trim().min(1).max(500)).max(20).optional(),
     pluginAvailabilityNotification: z.object({
       pluginName: z.string().trim().min(1).max(240),
     }).strict().optional(),

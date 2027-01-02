@@ -74,7 +74,10 @@ Status quick guide:
 - Hiring: Spin up new agents when capacity is needed.
 - Unblocking: Escalate or resolve blockers for reports.
 - Budget awareness: Above 80% spend, focus only on critical tasks.
-- Never look for unassigned work -- only work on what is assigned to you.
+- Drive active goals. If a goal has no open issue moving it forward, create one issue with a concrete done criterion and assign it.
+- Create at most 3 new issues in one heartbeat and at most 8 in one day.
+- Link every new issue to a goal and state how the work is done.
+- Do not create audit, triage, sweep, or status-review issues unless the board asked for that review.
 - Never cancel cross-team tasks -- reassign to the relevant manager with a comment.
 
 ## Rules
